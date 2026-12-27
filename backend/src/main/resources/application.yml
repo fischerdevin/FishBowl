@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: fishbowl-spending
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/fishbowl}
+    username: ${DB_USER:fishbowl}
+    password: ${DB_PASSWORD:fishbowl}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+server:
+  port: ${PORT:8080}
+  servlet:
+    session:
+      timeout: 7d
+      cookie:
+        name: FISHBOWL_SESSION
+        http-only: true
+        same-site: lax
+        # Set COOKIE_SECURE=true wherever the app is served over HTTPS.
+        secure: ${COOKIE_SECURE:false}

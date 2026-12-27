@@ -1,0 +1,98 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+
+:root {
+  color-scheme: light dark;
+  --page: #edf4f5;
+  --surface: #ffffff;
+  --ink: #10292e;
+  --muted: #54686d;
+  --line: #d5e1e3;
+  --water: #007b9a;
+  --water-strong: #006277;
+  --water-wash: #d6ecef;
+  --on-water: #ffffff;
+  --fish: #e2551d;
+  --previous: #8a9ea3;
+  --danger: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #091a1e;
+    --surface: #10262b;
+    --ink: #e6f1f2;
+    --muted: #9bb0b5;
+    --line: #234047;
+    --water: #1ba3bd;
+    --water-strong: #5dbccd;
+    --water-wash: #17373e;
+    --on-water: #06181c;
+    --fish: #ec6d34;
+    --previous: #6d858b;
+    --danger: #ff9a92;
+  }
+}
+
+@theme inline {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-water: var(--water);
+  --color-water-strong: var(--water-strong);
+  --color-water-wash: var(--water-wash);
+  --color-on-water: var(--on-water);
+  --color-fish: var(--fish);
+  --color-danger: var(--danger);
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--water);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl bg-surface p-5 sm:p-6;
+  }
+
+  .field {
+    @apply h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-ink placeholder:text-muted;
+  }
+
+  .field[aria-invalid='true'] {
+    @apply border-danger;
+  }
+
+  .btn {
+    @apply inline-flex h-11 items-center justify-center rounded-lg px-4 font-semibold whitespace-nowrap disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply bg-water text-on-water hover:bg-water-strong;
+  }
+
+  .btn-quiet {
+    @apply text-water-strong hover:bg-water-wash;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
