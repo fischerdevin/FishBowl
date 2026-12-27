@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title desc">
+  <title id="title">Diving Helmet</title>
+  <desc id="desc">An antique brass diving helmet ornament with a round blue window.</desc>
+
+  <defs><linearGradient id="backdrop" x2="0%" y2="100%"><stop stop-color="#284961"/><stop offset="1" stop-color="#19273c"/></linearGradient><linearGradient id="brass" x2="0%" y2="100%"><stop stop-color="#ecc388"/><stop offset="1" stop-color="#ad7751"/></linearGradient></defs>
+  <path fill="url(#backdrop)" d="M0 0h256v256H0z"/>
+  <circle cx="128" cy="128" r="109" fill="none" stroke="#ebd2a2" stroke-opacity=".26" stroke-width="1.5"/>
+  
+  <ellipse cx="128" cy="191" rx="69" ry="9" fill="#182f43"/>
+  <path d="M81 153l-15 24 16 12h92l16-12-15-24Z" fill="#a97a53" stroke="#51444a" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M78 169V120c0-32 21-50 50-50s50 18 50 50v49Z" fill="url(#brass)" stroke="#59484a" stroke-width="5"/>
+  <path d="M92 109q7-22 31-28" fill="none" stroke="#ffe2a3" stroke-width="4" stroke-linecap="round"/>
+  <path d="M71 169h114v10H71Z" fill="#dfb77d" stroke="#655255" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="128" cy="121" r="31" fill="#f4cca0" stroke="#624d4e" stroke-width="4"/>
+  <circle cx="128" cy="121" r="21" fill="#376c86" stroke="#785b59" stroke-width="3"/>
+  <path d="M116 121q1-9 11-12" fill="none" stroke="#bde3df" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M108 121h40m-20-20v40" fill="none" stroke="#d9ae86" stroke-width="2.5"/>
+  <g fill="#806158"><circle cx="128" cy="95" r="2.3"/><circle cx="128" cy="147" r="2.3"/><circle cx="102" cy="121" r="2.3"/><circle cx="154" cy="121" r="2.3"/></g>
+  <path d="M179 124h10v20h-10m-5 17 11-8 9 2" fill="none" stroke="#d7a876" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="none" stroke="#bee8eb" stroke-width="2.5"><circle cx="181" cy="93" r="5"/><circle cx="200" cy="78" r="7"/></g>
+</svg>

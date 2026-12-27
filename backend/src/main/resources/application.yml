@@ -2,7 +2,7 @@ spring:
   application:
     name: fishbowl-spending
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/fishbowl}
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/fishbowl}
     username: ${DB_USER:fishbowl}
     password: ${DB_PASSWORD:fishbowl}
   jpa:

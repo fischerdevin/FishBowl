@@ -1,9 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ApiError, api, type PaymentMethod, type Transaction, type TransactionInput } from '../lib/api'
+import { useNavigate } from 'react-router'
+import { ApiError, api, type Transaction, type TransactionInput } from '../lib/api'
 import { today } from '../lib/dates'
-import { parseAmount, paymentMethods } from '../lib/format'
+import { cardValue, paidWithOptions, readPaidWith } from '../lib/cards'
+import { parseAmount } from '../lib/format'
 import { Field } from './Field'
+import { GroupedOptions } from './GroupedOptions'
 
 export function TransactionDialog({
   transaction,
@@ -16,23 +19,30 @@ export function TransactionDialog({
   const dialog = useRef<HTMLDialogElement>(null)
   const queryClient = useQueryClient()
   const categories = useQuery({ queryKey: ['categories'], queryFn: api.categories, staleTime: Infinity })
-  const [input, setInput] = useState<TransactionInput>({
+  const cards = useQuery({ queryKey: ['cards'], queryFn: api.cards })
+  const navigate = useNavigate()
+  const [initial] = useState<TransactionInput>({
     merchant: transaction?.merchant ?? '',
     amount: transaction?.amount.toFixed(2) ?? '',
     date: transaction?.date ?? today(),
     categoryId: transaction?.category.id ?? null,
-    paymentMethod: transaction?.paymentMethod ?? 'CREDIT_CARD',
+    paymentMethod: transaction?.card ? null : (transaction?.paymentMethod ?? 'CREDIT_CARD'),
+    cardId: transaction?.card?.id ?? null,
     notes: transaction?.notes ?? '',
   })
+  const [input, setInput] = useState(initial)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [confirmingLeave, setConfirmingLeave] = useState(false)
 
   useEffect(() => dialog.current?.showModal(), [])
 
   async function finish() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+      queryClient.invalidateQueries({ queryKey: ['budgets'] }),
       queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+      queryClient.invalidateQueries({ queryKey: ['cards'] }),
     ])
     onClose()
   }
@@ -56,6 +66,20 @@ export function TransactionDialog({
     setErrors(({ [field]: _, ...rest }) => rest)
   }
 
+  function choosePaidWith(value: string) {
+    setInput((current) => ({ ...current, ...readPaidWith(value) }))
+    setErrors(({ paymentMethod: _, cardId: __, ...rest }) => rest)
+  }
+
+  function openCards() {
+    if (JSON.stringify(input) !== JSON.stringify(initial) && !confirmingLeave) {
+      setConfirmingLeave(true)
+      return
+    }
+    onClose()
+    navigate('/settings')
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault()
     const amount = parseAmount(input.amount)
@@ -76,8 +100,8 @@ export function TransactionDialog({
       aria-labelledby="transaction-title"
       className="m-auto w-full max-w-lg rounded-2xl bg-surface p-5 text-ink backdrop:bg-black/50 sm:p-6"
     >
-      <h2 id="transaction-title" className="text-xl font-bold">
-        {transaction ? 'Edit transaction' : 'Add transaction'}
+      <h2 id="transaction-title" className="text-section font-bold">
+        {transaction ? 'Edit Expense' : 'Add Expense'}
       </h2>
       <form noValidate onSubmit={submit} className="mt-5 space-y-4">
         <Field label="Merchant" error={errors.merchant}>
@@ -137,21 +161,35 @@ export function TransactionDialog({
               </select>
             )}
           </Field>
-          <Field label="Payment method" error={errors.paymentMethod}>
-            {(control) => (
-              <select
-                {...control}
-                value={input.paymentMethod}
-                onChange={(e) => set('paymentMethod', e.target.value as PaymentMethod)}
+          <div>
+            <Field
+              label="Paid with"
+              error={
+                errors.cardId ??
+                errors.paymentMethod ??
+                (cards.isError ? "Couldn't load your cards. Reopen to retry." : undefined)
+              }
+            >
+              {(control) => (
+                <select
+                  {...control}
+                  value={input.cardId ? cardValue(input.cardId) : (input.paymentMethod ?? '')}
+                  onChange={(e) => choosePaidWith(e.target.value)}
+                >
+                  <GroupedOptions groups={paidWithOptions(cards.data ?? [], transaction)} />
+                </select>
+              )}
+            </Field>
+            {cards.data?.every((card) => card.removed) && (
+              <button
+                type="button"
+                className={`mt-1.5 text-left text-sm font-semibold underline ${confirmingLeave ? 'text-danger' : 'text-primary-hover'}`}
+                onClick={openCards}
               >
-                {Object.entries(paymentMethods).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+                {confirmingLeave ? "Leave without saving what you've entered?" : 'Add your cards in Settings'}
+              </button>
             )}
-          </Field>
+          </div>
         </div>
         <Field label="Notes (optional)" error={errors.notes}>
           {(control) => (
@@ -184,7 +222,7 @@ export function TransactionDialog({
             Cancel
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {transaction ? 'Save changes' : 'Add transaction'}
+            {transaction ? 'Save Changes' : 'Add Expense'}
           </button>
         </div>
       </form>

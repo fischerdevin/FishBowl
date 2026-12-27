@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title desc">
+  <title id="title">Coral Branch</title>
+  <desc id="desc">A bright branching coral fan anchored to a small reef stone.</desc>
+
+  <defs><linearGradient id="backdrop" x2="0%" y2="100%"><stop stop-color="#594262"/><stop offset="1" stop-color="#302740"/></linearGradient></defs>
+  <path fill="url(#backdrop)" d="M0 0h256v256H0z"/>
+  <circle cx="128" cy="128" r="109" fill="none" stroke="#ffb6c6" stroke-opacity=".26" stroke-width="1.5"/>
+  
+  <ellipse cx="128" cy="192" rx="68" ry="8" fill="#30283b"/>
+  <path d="M90 181l20-13 42 1 18 15-13 12H99Z" fill="#8a7b93" stroke="#4b3857" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M92 182l18-12 16 12 24-11 15 13-10 7h-51Z" fill="#b296a7"/>
+  <defs><path id="branch" d="M128 179c-8-41 8-65 4-112m-6 96c-23-7-38-18-41-37l-5-28m7 38q-17-3-22-16m30 24q8-12 4-24m32 25q33-14 35-49m-3 19q17-4 22-18m-28 31q17 2 26-7m-51-17q-22-8-27-30m28 17q11-7 13-21"/></defs>
+  <use href="#branch" fill="none" stroke="#682f59" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <use href="#branch" fill="none" stroke="#fa8d9f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M128 169q-3-17 3-34m3-42 13-22m-58 64q5 14 22 22m26-17q14-7 22-21" fill="none" stroke="#ffd2c1" stroke-width="2.8" stroke-linecap="round"/>
+  <g fill="none" stroke="#ffc4d5" stroke-width="2.5"><circle cx="72" cy="77" r="4"/><circle cx="184" cy="75" r="5"/><circle cx="197" cy="108" r="3"/></g>
+</svg>

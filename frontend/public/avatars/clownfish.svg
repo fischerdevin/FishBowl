@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title desc">
+  <title id="title">Clownfish</title>
+  <desc id="desc">An orange clownfish with cream stripes and rounded fins.</desc>
+
+  <defs><linearGradient id="backdrop" x2="0%" y2="100%"><stop stop-color="#105164"/><stop offset="1" stop-color="#112b45"/></linearGradient><linearGradient id="body" x2="0%" y2="100%"><stop stop-color="#ffbb5d"/><stop offset="1" stop-color="#ec7a38"/></linearGradient></defs>
+  <path fill="url(#backdrop)" d="M0 0h256v256H0z"/>
+  <circle cx="128" cy="128" r="109" fill="none" stroke="#9beada" stroke-opacity=".26" stroke-width="1.5"/>
+  
+  <g stroke="#112a42" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M106 103q-11-16-1-26 14-14 35 9l-5 21m-28 43q-8 15 1 22 13 7 24-12m10-3q-6 14 3 17 14 4 23-19" fill="#e47c42"/>
+    <path d="M91 113c-15-12-33-25-43-14-7 7 5 21 5 30s-12 23-5 30c10 11 28-2 43-14Z" fill="#ff9351"/>
+    <path d="M78 129c15-19 35-39 67-39 32 0 54 19 61 36-7 17-30 36-61 36-32 0-52-14-67-33Z" fill="url(#body)"/>
+    <path d="M98 108c1 13 17 21 9 45l-15-9c4-14-8-19-7-23Zm39-17c-13 15-5 38 5 49 7 9 9 15 8 22-10 1-15 0-22-2 1-11-17-20-16-42 0-9 4-19 9-24Z" fill="#fff0d9" stroke-width="3.5"/>
+    <path d="M130 126c-8-2-13 7-7 15 7 8 18 4 24-2-3-6-10-11-17-13Z" fill="#ffa646" stroke-width="3"/>
+  </g>
+  <circle cx="179" cy="118" r="7" fill="#12283c"/><circle cx="181" cy="116" r="2.4" fill="#fff7e0"/>
+  <path d="M185 134q7 0 12-4" fill="none" stroke="#6d3f42" stroke-width="2.5" stroke-linecap="round"/>
+  <g fill="none" stroke="#abf6e0" stroke-width="2.6"><circle cx="186" cy="78" r="5"/><circle cx="201" cy="63" r="7"/></g>
+</svg>

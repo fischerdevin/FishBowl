@@ -1,52 +1,65 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/inter';
 
 :root {
-  color-scheme: light dark;
-  --page: #edf4f5;
-  --surface: #ffffff;
-  --ink: #10292e;
-  --muted: #54686d;
-  --line: #d5e1e3;
-  --water: #007b9a;
-  --water-strong: #006277;
-  --water-wash: #d6ecef;
-  --on-water: #ffffff;
-  --fish: #e2551d;
-  --previous: #8a9ea3;
-  --danger: #b3261e;
-}
+  color-scheme: light;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #091a1e;
-    --surface: #10262b;
-    --ink: #e6f1f2;
-    --muted: #9bb0b5;
-    --line: #234047;
-    --water: #1ba3bd;
-    --water-strong: #5dbccd;
-    --water-wash: #17373e;
-    --on-water: #06181c;
-    --fish: #ec6d34;
-    --previous: #6d858b;
-    --danger: #ff9a92;
-  }
+  /* Brand */
+  --navy: #073b46;
+  --navy-dark: #04313a;
+  --primary: #078a8a;
+  --primary-hover: #067575;
+  --aqua: #12b8b0;
+  --orange: #ff9f2e;
+
+  /* UI */
+  --background: #f8fafa;
+  --surface: #ffffff;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --border: #e5e7eb;
+  --danger: #b3261e;
+  --warning: #8a5a00;
+
+  /* Categories */
+  --green: #39a844;
+  --blue: #3388ea;
+  --purple: #9167e8;
+  --yellow: #ffad32;
+  --pink: #f56f9c;
+  --gray: #b9c1c5;
+
+  /* KPI cards */
+  --card-aqua: #e2f7f5;
+  --card-cream: #fff8ea;
+  --card-green: #e8f8f3;
+  --card-purple: #f2efff;
+
+  --font: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 @theme inline {
-  --font-sans: 'Figtree Variable', system-ui, sans-serif;
-  --color-page: var(--page);
+  --font-sans: var(--font);
+  --color-navy: var(--navy);
+  --color-navy-dark: var(--navy-dark);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-aqua: var(--aqua);
+  --color-page: var(--background);
   --color-surface: var(--surface);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-water: var(--water);
-  --color-water-strong: var(--water-strong);
-  --color-water-wash: var(--water-wash);
-  --color-on-water: var(--on-water);
-  --color-fish: var(--fish);
+  --color-ink: var(--text-primary);
+  --color-muted: var(--text-secondary);
+  --color-line: var(--border);
   --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-card-aqua: var(--card-aqua);
+  --color-card-cream: var(--card-cream);
+  --color-card-green: var(--card-green);
+  --color-card-purple: var(--card-purple);
+
+  --text-title: 2rem;
+  --text-section: 1.25rem;
+  --text-kpi: 1.625rem;
 }
 
 @layer base {
@@ -59,18 +72,32 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--water);
+    outline: 2px solid var(--aqua);
     outline-offset: 2px;
   }
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl bg-surface p-5 sm:p-6;
+    @apply rounded-2xl border border-line bg-surface p-5 shadow-xs;
   }
 
   .field {
     @apply h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-ink placeholder:text-muted;
+  }
+
+  /* Safari ignores padding on its native select, so draw the arrow here instead. */
+  select.field {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position:
+      right 17px center,
+      right 12px center;
+    background-repeat: no-repeat;
+    background-size: 5px 5px;
   }
 
   .field[aria-invalid='true'] {
@@ -82,11 +109,11 @@
   }
 
   .btn-primary {
-    @apply bg-water text-on-water hover:bg-water-strong;
+    @apply bg-primary text-white hover:bg-primary-hover;
   }
 
   .btn-quiet {
-    @apply text-water-strong hover:bg-water-wash;
+    @apply text-primary-hover hover:bg-card-aqua;
   }
 }
 

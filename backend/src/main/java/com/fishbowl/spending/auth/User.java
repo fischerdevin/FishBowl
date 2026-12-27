@@ -21,12 +21,20 @@ public class User {
     @Column(nullable = false)
     private String passwordHash;
 
+    /** Set for shared accounts whose password must stay the same. */
+    @Column(nullable = false)
+    private boolean passwordLocked;
+
+    /** The key of the profile picture, or null for initials. */
+    private String avatar;
+
     protected User() {
     }
 
-    public User(String email, String passwordHash) {
+    public User(String email, String passwordHash, String avatar) {
         this.email = email;
         this.passwordHash = passwordHash;
+        this.avatar = avatar;
     }
 
     public Long getId() {
@@ -39,5 +47,17 @@ public class User {
 
     public String getPasswordHash() {
         return passwordHash;
+    }
+
+    void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    public String getAvatar() {
+        return avatar;
+    }
+
+    public boolean isPasswordLocked() {
+        return passwordLocked;
     }
 }

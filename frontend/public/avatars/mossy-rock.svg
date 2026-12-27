@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title desc">
+  <title id="title">Mossy Rock</title>
+  <desc id="desc">A chunky aquascaping rock with moss and pale mineral facets.</desc>
+
+  <defs><linearGradient id="backdrop" x2="0%" y2="100%"><stop stop-color="#36584b"/><stop offset="1" stop-color="#1b353c"/></linearGradient></defs>
+  <path fill="url(#backdrop)" d="M0 0h256v256H0z"/>
+  <circle cx="128" cy="128" r="109" fill="none" stroke="#c8edab" stroke-opacity=".26" stroke-width="1.5"/>
+  
+  <ellipse cx="128" cy="180" rx="76" ry="12" fill="#203f40"/>
+  <path d="M55 157l20-50 41-32 46 6 37 46 4 39-32 18H87Z" fill="#829596" stroke="#263e46" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M60 157l32-5 32-42 14 39-18 31H88Z" fill="#748a8b"/>
+  <path d="M124 110l38-29 35 47-59 21Z" fill="#a5baa8"/>
+  <path d="M138 149l60-20 2 35-31 16h-49Z" fill="#5c7579"/>
+  <path d="M79 108l39-30 41 5-36 30-31 38Z" fill="#c1c4ac"/>
+  <path d="M73 119q-1-17 13-19 2-13 15-12 10-16 22-13 8-9 21-2 14-3 22 9-4 10-15 10-3 10-15 11-2 11-16 10-7 8-19 6-8 8-18 3Z" fill="#8dc26d"/>
+  <path d="M82 116q8-5 13-3 8-10 17-7 5-9 17-7 4-8 20-12" fill="none" stroke="#c7ed9b" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M148 150l18-5m-46-29-23 28m42 8-8 16" fill="none" stroke="#486269" stroke-width="3" stroke-linecap="round"/>
+  <g fill="#aec294"><ellipse cx="70" cy="176" rx="10" ry="4"/><ellipse cx="193" cy="177" rx="9" ry="4"/></g>
+  
+</svg>

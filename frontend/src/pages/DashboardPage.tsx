@@ -1,22 +1,25 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { lazy, Suspense, type ReactNode } from 'react'
+import { Layers, Sparkles, Target, TrendingUp, Wallet, type LucideIcon } from 'lucide-react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Bowl } from '../components/Bowl'
-import { CategoryBars } from '../components/CategoryBars'
-import { useTransactionDialog } from '../components/Layout'
+import { BudgetStatus } from '../components/BudgetBar'
 import { LoadError } from '../components/LoadError'
-import { MonthPicker } from '../components/MonthPicker'
-import { TransactionList } from '../components/TransactionList'
+import { MonthSelect } from '../components/MonthSelect'
+import { PageHeader } from '../components/PageHeader'
+import { RecentTransactions } from '../components/RecentTransactions'
+import { WeeklyBudget } from '../components/WeeklyBudget'
 import { api, type Dashboard } from '../lib/api'
-import { addMonths, currentMonth, isMonth, monthName, today } from '../lib/dates'
+import { budgetUse } from '../lib/budget'
+import { addMonths, currentMonth, isMonth, monthName, shortMonthName, today } from '../lib/dates'
 import { formatMoney } from '../lib/format'
+import { keepForMonth, toggleSlice, toSlices, type Selection } from '../lib/slices'
 
 // The chart library is most of the bundle, so it loads only once there is something to plot.
-const TrendChart = lazy(() => import('../components/TrendChart').then((module) => ({ default: module.TrendChart })))
+const CategoryDonut = lazy(() => import('../components/charts').then((m) => ({ default: m.CategoryDonut })))
+const TrendChart = lazy(() => import('../components/charts').then((m) => ({ default: m.TrendChart })))
 
 export function DashboardPage() {
   const [params, setParams] = useSearchParams()
-  const { addTransaction, editTransaction } = useTransactionDialog()
   const requested = params.get('month')
   const month = isMonth(requested) ? requested : currentMonth()
   const day = today()
@@ -27,52 +30,79 @@ export function DashboardPage() {
   })
   const data = dashboard.data
 
+  const [selection, setSelection] = useState<Selection | null>(null)
+  if (selection !== keepForMonth(selection, month)) setSelection(null)
+  const slices = toSlices(data?.categories ?? [])
+  // Missing once the last expense in the selected category is gone.
+  const selected = slices.find(({ key }) => key === selection?.key)
+
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Dashboard</h1>
-        <MonthPicker
+      <PageHeader title="Dashboard" description="Track spending and see where your money goes.">
+        <MonthSelect
           month={month}
           onChange={(next) => setParams(next === currentMonth() ? {} : { month: next }, { replace: true })}
         />
-      </div>
+      </PageHeader>
       {dashboard.isError && <LoadError what="your dashboard" onRetry={() => dashboard.refetch()} />}
       {data && !dashboard.isError && (
-        <div className={`grid gap-4 lg:grid-cols-5 ${dashboard.isPlaceholderData ? 'opacity-60' : ''}`}>
+        <div className={`space-y-4 ${dashboard.isPlaceholderData ? 'opacity-60' : ''}`}>
           <Summary data={data} />
-          {data.transactionCount === 0 ? (
-            <section className="card lg:col-span-5">
-              <h2 className="text-lg font-bold">Nothing recorded in {monthName(data.month)}</h2>
-              <p className="mt-1 text-muted">
-                Add a purchase and your categories, trend and recent transactions will show up here.
-              </p>
-              <button type="button" className="btn btn-primary mt-4" onClick={addTransaction}>
-                Add a transaction
-              </button>
-            </section>
-          ) : (
-            <>
-              <Card title="Spending by category" className="lg:col-span-2">
-                <CategoryBars month={data.month} categories={data.categories} />
-              </Card>
-              <Card title="Running total" className="lg:col-span-3">
-                <Suspense fallback={<div className="h-72 lg:h-92" />}>
-                  <TrendChart month={data.month} trend={data.trend} />
+          <WeeklyBudget
+            weeks={data.weeks}
+            setLimits={
+              <Link to={`/budgets?month=${data.month}`} className="font-semibold text-primary-hover underline">
+                Set weekly limits
+              </Link>
+            }
+          />
+          <div className="grid gap-4 xl:grid-cols-2">
+            <Card title="Spending by Category">
+              {data.transactionCount > 0 ? (
+                <Suspense fallback={<div className="h-56" />}>
+                  <CategoryDonut
+                    slices={slices}
+                    total={data.total}
+                    selected={selected?.key}
+                    onSelect={(key) => setSelection((current) => toggleSlice(current, { month: data.month, key }))}
+                  />
                 </Suspense>
-              </Card>
-              <Card
-                title="Recent transactions"
-                className="lg:col-span-5"
-                action={
-                  <Link to={`/transactions?month=${data.month}`} className="font-semibold text-water-strong hover:underline">
-                    See all {data.transactionCount}
-                  </Link>
-                }
-              >
-                <TransactionList transactions={data.recent} onSelect={editTransaction} />
-              </Card>
-            </>
-          )}
+              ) : (
+                <Nothing month={data.month} />
+              )}
+            </Card>
+            <Card title="Spending Trend">
+              {data.monthlyTotals.some(({ total }) => total > 0) ? (
+                <Suspense fallback={<div className="h-60" />}>
+                  <TrendChart monthlyTotals={data.monthlyTotals} />
+                </Suspense>
+              ) : (
+                <p className="text-muted">Your last six months will show up here.</p>
+              )}
+            </Card>
+            <section className="card min-w-0">
+              {data.transactionCount > 0 ? (
+                <RecentTransactions data={data} slice={selected} onClear={() => setSelection(null)} />
+              ) : (
+                <>
+                  <h2 className="mb-3 text-section font-bold">Recent Transactions</h2>
+                  <Nothing month={data.month} />
+                </>
+              )}
+            </section>
+            <section className="min-w-0 rounded-2xl border border-line bg-card-aqua p-5">
+              <h2 className="flex items-center gap-2.5 text-section font-bold">
+                <Sparkles aria-hidden className="size-6 text-primary" />
+                AI Insights
+              </h2>
+              <div className="mt-3 rounded-xl bg-surface p-4">
+                <p className="font-semibold">Coming soon</p>
+                <p className="text-sm text-muted">
+                  Changes in your spending, recurring charges and budget alerts will appear here.
+                </p>
+              </div>
+            </section>
+          </div>
         </div>
       )}
     </>
@@ -80,65 +110,106 @@ export function DashboardPage() {
 }
 
 function Summary({ data }: { data: Dashboard }) {
-  const previous = monthName(addMonths(data.month, -1))
-  const inProgress = data.month === currentMonth()
-  const share = data.previousTotal > 0 ? data.total / data.previousTotal : null
+  const remaining = data.budgetRemaining
+  const use = budgetUse({ amount: data.budget, spent: data.total })
+  const previousMonth = addMonths(data.month, -1)
+  const baseline = data.previousTotalToDate
+  const change = baseline > 0 ? (data.total - baseline) / baseline : null
+  // A month in progress is compared with the same number of days of the month before.
+  const compared =
+    data.month === currentMonth() ? `this point in ${shortMonthName(previousMonth)}` : monthName(previousMonth)
 
   return (
-    <section className="card flex items-center gap-6 sm:gap-10 lg:col-span-5">
-      <div className="min-w-0 flex-1">
-        <h2 className="text-muted">Spent in {monthName(data.month)}</h2>
-        <p className="mt-1 text-4xl font-bold tracking-tight sm:text-6xl">{formatMoney(data.total)}</p>
-        {data.previousTotal > 0 ? (
-          <p className="mt-3">{comparison(data, previous, inProgress)}</p>
-        ) : (
-          <p className="mt-3 text-muted">Nothing recorded in {previous} to compare with.</p>
-        )}
-      </div>
-      {share !== null && (
-        <div className="w-28 shrink-0 text-center sm:w-44">
-          <Bowl level={share} label={`Spending is at ${Math.round(share * 100)}% of ${previous}'s total`} />
-          <p className="mt-2 text-xs text-muted sm:text-sm">
-            {Math.round(share * 100)}% of {previous}'s {formatMoney(data.previousTotal)}
-          </p>
-        </div>
-      )}
+    <section aria-label="Summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Kpi
+        icon={Wallet}
+        label="Total Spent"
+        value={formatMoney(data.total)}
+        note={`${data.transactionCount} ${data.transactionCount === 1 ? 'transaction' : 'transactions'}`}
+        className="bg-card-aqua"
+        iconClassName="text-primary-hover"
+      />
+      <Kpi
+        icon={Target}
+        label="Budget"
+        value={data.budget === null ? 'Not set' : formatMoney(data.budget)}
+        note={
+          <Link to={`/budgets?month=${data.month}`} className="font-semibold text-primary-hover underline">
+            {data.budget === null ? 'Set a budget' : 'View budgets'}
+          </Link>
+        }
+        className="bg-card-cream"
+        iconClassName="text-warning"
+      />
+      <Kpi
+        icon={Layers}
+        label="Remaining"
+        value={remaining === null ? '–' : `${formatMoney(Math.abs(remaining))}${remaining < 0 ? ' over' : ''}`}
+        note={
+          use === null ? (
+            'Needs a budget'
+          ) : use.status === 'ok' ? (
+            `${use.percent}% of budget used`
+          ) : (
+            <BudgetStatus status={use.status} />
+          )
+        }
+        className="bg-card-green"
+        iconClassName="text-primary-hover"
+      />
+      <Kpi
+        icon={TrendingUp}
+        label={data.month === currentMonth() ? 'This Month' : monthName(data.month)}
+        value={change === null ? '–' : `${change > 0 ? '↑' : change < 0 ? '↓' : ''} ${percent(Math.abs(change))}`}
+        note={change === null ? `Nothing by ${compared}` : `vs. ${compared}`}
+        className="bg-card-purple"
+        iconClassName="text-[#5b3cc4]"
+      />
     </section>
   )
 }
 
-function comparison(data: Dashboard, previous: string, inProgress: boolean) {
-  const difference = data.total - data.previousTotalToDate
-  const baseline = inProgress ? `you'd spent by this day in ${previous}` : `in ${previous}`
-  if (Math.abs(difference) < 0.005) return inProgress ? `The same as ${baseline}` : `The same as ${previous}`
+const percent = (share: number) =>
+  share.toLocaleString('en-US', { style: 'percent', maximumFractionDigits: share < 1 ? 1 : 0 })
+
+function Kpi({
+  icon: Icon,
+  label,
+  value,
+  note,
+  className,
+  iconClassName,
+}: {
+  icon: LucideIcon
+  label: string
+  value: string
+  note: ReactNode
+  className: string
+  iconClassName: string
+}) {
   return (
-    <>
-      <strong>
-        {formatMoney(Math.abs(difference))} {difference > 0 ? 'more' : 'less'}
-      </strong>{' '}
-      than {baseline}
-    </>
+    <div className={`flex gap-4 rounded-2xl p-5 ${className}`}>
+      <span className={`grid size-12 shrink-0 place-items-center rounded-full bg-current/10 ${iconClassName}`}>
+        <Icon aria-hidden className="size-6" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-sm font-medium">{label}</p>
+        <p className="text-kpi leading-tight font-bold tracking-tight">{value}</p>
+        <p className="mt-1 text-sm text-muted">{note}</p>
+      </div>
+    </div>
   )
 }
 
-function Card({
-  title,
-  action,
-  className,
-  children,
-}: {
-  title: string
-  action?: ReactNode
-  className: string
-  children: ReactNode
-}) {
+function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className={`card min-w-0 ${className}`}>
-      <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 className="text-lg font-bold">{title}</h2>
-        {action}
-      </div>
+    <section className="card min-w-0">
+      <h2 className="mb-3 text-section font-bold">{title}</h2>
       {children}
     </section>
   )
+}
+
+function Nothing({ month }: { month: string }) {
+  return <p className="text-muted">Nothing recorded in {monthName(month)}. Add an expense to get started.</p>
 }

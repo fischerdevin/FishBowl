@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: fishbowl
       POSTGRES_PASSWORD: fishbowl
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./docker/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro

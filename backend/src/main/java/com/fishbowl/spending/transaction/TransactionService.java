@@ -1,11 +1,14 @@
 package com.fishbowl.spending.transaction;
 
+import com.fishbowl.spending.card.Card;
+import com.fishbowl.spending.card.CardRepository;
 import com.fishbowl.spending.category.Category;
 import com.fishbowl.spending.category.CategoryRepository;
 import com.fishbowl.spending.common.FieldException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.Locale;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -25,20 +28,31 @@ public class TransactionService {
 
     private final TransactionRepository transactions;
     private final CategoryRepository categories;
+    private final CardRepository cards;
 
-    public TransactionService(TransactionRepository transactions, CategoryRepository categories) {
+    public TransactionService(
+            TransactionRepository transactions, CategoryRepository categories, CardRepository cards) {
         this.transactions = transactions;
         this.categories = categories;
+        this.cards = cards;
     }
 
     @Transactional(readOnly = true)
-    public Page<TransactionResponse> search(Long userId, YearMonth month, Long categoryId, String query, int page) {
+    public Page<TransactionResponse> search(
+            Long userId, YearMonth month, List<Long> categoryIds, PaymentMethod paymentMethod, Long cardId,
+            String query, int page) {
         Specification<Transaction> filter = (t, q, cb) -> cb.equal(t.get("userId"), userId);
         if (month != null) {
             filter = filter.and((t, q, cb) -> cb.between(t.get("date"), month.atDay(1), month.atEndOfMonth()));
         }
-        if (categoryId != null) {
-            filter = filter.and((t, q, cb) -> cb.equal(t.get("category").get("id"), categoryId));
+        if (categoryIds != null && !categoryIds.isEmpty()) {
+            filter = filter.and((t, q, cb) -> t.get("category").get("id").in(categoryIds));
+        }
+        if (paymentMethod != null) {
+            filter = filter.and((t, q, cb) -> cb.equal(t.get("paymentMethod"), paymentMethod));
+        }
+        if (cardId != null) {
+            filter = filter.and((t, q, cb) -> cb.equal(t.get("card").get("id"), cardId));
         }
         if (query != null && !query.isBlank()) {
             String pattern = "%" + escapeLike(query.strip().toLowerCase(Locale.ROOT)) + "%";
@@ -51,13 +65,13 @@ public class TransactionService {
 
     public TransactionResponse create(Long userId, TransactionRequest request) {
         Transaction transaction = new Transaction(userId, TransactionSource.MANUAL);
-        apply(request, transaction);
+        apply(userId, request, transaction);
         return TransactionResponse.from(transactions.save(transaction));
     }
 
     public TransactionResponse update(Long userId, Long id, TransactionRequest request) {
         Transaction transaction = find(userId, id);
-        apply(request, transaction);
+        apply(userId, request, transaction);
         return TransactionResponse.from(transaction);
     }
 
@@ -71,7 +85,7 @@ public class TransactionService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
     }
 
-    private void apply(TransactionRequest request, Transaction transaction) {
+    private void apply(Long userId, TransactionRequest request, Transaction transaction) {
         // The latest calendar date anywhere is at most one day ahead of UTC.
         LocalDate latestDate = LocalDate.now(Clock.systemUTC()).plusDays(1);
         if (request.date().isAfter(latestDate)) {
@@ -82,9 +96,20 @@ public class TransactionService {
         }
         Category category = categories.findById(request.categoryId())
                 .orElseThrow(() -> new FieldException(HttpStatus.BAD_REQUEST, "categoryId", "Choose a category"));
+        Card card = request.cardId() == null ? null : findCard(userId, request.cardId(), transaction.getCard());
+        if (card == null && request.paymentMethod() == null) {
+            throw new FieldException(HttpStatus.BAD_REQUEST, "paymentMethod", "Choose a payment method");
+        }
         String notes = request.notes() == null || request.notes().isBlank() ? null : request.notes().strip();
         transaction.update(request.merchant().strip(), request.amount(), request.date(), category,
-                request.paymentMethod(), notes);
+                card, request.paymentMethod(), notes);
+    }
+
+    /** A removed card can stay on the expense that has it, but can't be chosen again. */
+    private Card findCard(Long userId, Long cardId, Card current) {
+        return cards.findByIdAndUserId(cardId, userId)
+                .filter(card -> !card.isRemoved() || card == current)
+                .orElseThrow(() -> new FieldException(HttpStatus.BAD_REQUEST, "cardId", "Choose another card"));
     }
 
     private static String escapeLike(String text) {

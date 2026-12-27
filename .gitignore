@@ -7,3 +7,5 @@ target/
 .DS_Store
 *.log
 *.tsbuildinfo
+# Login details for the local test account
+demo-account.md

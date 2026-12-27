@@ -1,4 +1,5 @@
 import type { Transaction } from '../lib/api'
+import { categoryColor } from '../lib/categoryColor'
 import { formatDay } from '../lib/dates'
 import { formatMoney } from '../lib/format'
 
@@ -11,23 +12,35 @@ export function TransactionList({
   onSelect: (transaction: Transaction) => void
 }) {
   return (
-    <ul className="-mx-3 divide-y divide-line">
+    <ul className="divide-y divide-line border-t border-line">
       {transactions.map((transaction) => (
         <li key={transaction.id}>
           <button
             type="button"
             onClick={() => onSelect(transaction)}
-            className="grid w-full grid-cols-[1fr_auto] items-baseline gap-x-4 rounded-lg px-3 py-3 text-left hover:bg-water-wash sm:grid-cols-[1fr_9rem_6rem_7rem]"
+            className="flex w-full items-center gap-4 px-2 py-2.5 text-left hover:bg-page"
           >
-            <span className="min-w-0">
-              <span className="block truncate font-semibold">{transaction.merchant}</span>
-              {transaction.notes && (
-                <span className="block truncate text-sm text-muted">{transaction.notes}</span>
-              )}
+            <span
+              aria-hidden
+              className="grid size-10 shrink-0 place-items-center rounded-full font-bold"
+              style={{
+                background: `color-mix(in srgb, ${categoryColor(transaction.category.name)} 22%, var(--surface))`,
+              }}
+            >
+              {transaction.merchant.charAt(0).toUpperCase()}
             </span>
-            <span className="order-3 text-sm text-muted sm:order-none">{transaction.category.name}</span>
-            <span className="order-4 text-right text-sm text-muted sm:order-none">{formatDay(transaction.date)}</span>
-            <span className="text-right font-semibold tabular-nums">{formatMoney(transaction.amount)}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{transaction.merchant}</span>
+              <span className="block truncate text-sm text-muted">
+                {transaction.category.name}
+                {transaction.card && ` · ${transaction.card.name}`}
+                {transaction.notes && ` · ${transaction.notes}`}
+              </span>
+            </span>
+            <span className="flex flex-col-reverse text-right sm:flex-row sm:items-center">
+              <span className="text-sm text-muted">{formatDay(transaction.date)}</span>
+              <span className="font-semibold tabular-nums sm:w-28">{formatMoney(-transaction.amount)}</span>
+            </span>
           </button>
         </li>
       ))}

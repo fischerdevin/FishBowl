@@ -20,8 +20,9 @@ public record TransactionRequest(
         LocalDate date,
         @NotNull(message = "Choose a category")
         Long categoryId,
-        @NotNull(message = "Choose a payment method")
+        /** Required without a card. With one, the card's type decides. */
         PaymentMethod paymentMethod,
+        Long cardId,
         @Size(max = 500, message = "Keep notes under 500 characters")
         String notes) {
 }

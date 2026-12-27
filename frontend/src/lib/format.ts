@@ -18,6 +18,9 @@ export const paymentMethods: Record<PaymentMethod, string> = {
   OTHER: 'Other',
 }
 
+export const isPaymentMethod = (value: string | null): value is PaymentMethod =>
+  value !== null && Object.hasOwn(paymentMethods, value)
+
 /** Turns "$1,284.50" into "1284.50". Returns null when the text isn't a positive amount. */
 export function parseAmount(text: string): string | null {
   const cleaned = text.trim().replace(/^\$\s*/, '')

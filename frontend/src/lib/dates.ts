@@ -24,6 +24,8 @@ export function addMonths(month: string, count: number) {
 
 export const monthName = (month: string) => parse(month).toLocaleDateString('en-US', { month: 'long' })
 
+export const shortMonthName = (month: string) => parse(month).toLocaleDateString('en-US', { month: 'short' })
+
 export const monthAndYear = (month: string) =>
   parse(month).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 
@@ -38,3 +40,7 @@ export function formatDay(iso: string, now = new Date()) {
     year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
   })
 }
+
+/** "Dec 8–14", for two days in the same month. */
+export const formatDayRange = (first: string, last: string) =>
+  `${shortMonthName(first)} ${parse(first).getDate()}–${parse(last).getDate()}`

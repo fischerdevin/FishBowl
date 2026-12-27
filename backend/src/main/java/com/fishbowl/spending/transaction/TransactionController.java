@@ -35,10 +35,13 @@ public class TransactionController {
     public TransactionPage list(
             @AuthenticationPrincipal CurrentUser user,
             @RequestParam(required = false) YearMonth month,
-            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) List<Long> categoryId,
+            @RequestParam(required = false) PaymentMethod paymentMethod,
+            @RequestParam(required = false) Long cardId,
             @RequestParam(required = false) String query,
             @RequestParam(defaultValue = "0") int page) {
-        Page<TransactionResponse> result = transactions.search(user.id(), month, categoryId, query, page);
+        Page<TransactionResponse> result =
+                transactions.search(user.id(), month, categoryId, paymentMethod, cardId, query, page);
         return new TransactionPage(
                 result.getContent(), result.getNumber(), result.getTotalPages(), result.getTotalElements());
     }

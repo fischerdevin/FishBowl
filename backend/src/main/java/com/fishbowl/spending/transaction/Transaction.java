@@ -1,5 +1,7 @@
 package com.fishbowl.spending.transaction;
 
+import com.fishbowl.spending.card.Card;
+import com.fishbowl.spending.card.CardType;
 import com.fishbowl.spending.category.Category;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -43,6 +45,11 @@ public class Transaction {
     @Column(nullable = false)
     private PaymentMethod paymentMethod;
 
+    /** The named card that paid, if the user chose one. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "card_id")
+    private Card card;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, updatable = false)
     private TransactionSource source;
@@ -57,13 +64,16 @@ public class Transaction {
         this.source = source;
     }
 
+    /** @param paymentMethod used only without a card, because a card's type decides the method */
     public void update(String merchant, BigDecimal amount, LocalDate date, Category category,
-            PaymentMethod paymentMethod, String notes) {
+            Card card, PaymentMethod paymentMethod, String notes) {
         this.merchant = merchant;
         this.amount = amount;
         this.date = date;
         this.category = category;
-        this.paymentMethod = paymentMethod;
+        this.card = card;
+        this.paymentMethod = card == null ? paymentMethod
+                : card.getType() == CardType.CREDIT ? PaymentMethod.CREDIT_CARD : PaymentMethod.DEBIT_CARD;
         this.notes = notes;
     }
 
@@ -89,6 +99,10 @@ public class Transaction {
 
     public PaymentMethod getPaymentMethod() {
         return paymentMethod;
+    }
+
+    public Card getCard() {
+        return card;
     }
 
     public TransactionSource getSource() {

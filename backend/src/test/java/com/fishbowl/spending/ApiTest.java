@@ -2,52 +2,23 @@ package com.fishbowl.spending;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.jayway.jsonpath.JsonPath;
+import com.fishbowl.spending.transaction.PaymentMethod;
 import java.time.LocalDate;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Drives the HTTP API end to end against a real PostgreSQL database. */
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-class ApiTest {
-
-    private static final String PASSWORD = "correct horse";
-
-    @Autowired
-    private MockMvc mvc;
-
-    @Autowired
-    private JdbcTemplate jdbc;
-
-    private MockHttpSession ana;
-
-    @BeforeEach
-    void setUp() throws Exception {
-        jdbc.execute("TRUNCATE users CASCADE");
-        ana = registerAndLogin("ana@example.com");
-    }
+class ApiTest extends ApiTestSupport {
 
     @Test
     void requiresLogin() throws Exception {
@@ -123,6 +94,41 @@ class ApiTest {
     }
 
     @Test
+    void filtersByPaymentMethod() throws Exception {
+        for (PaymentMethod method : PaymentMethod.values()) {
+            createPaidWith(ana, method, "January " + method, "2026-01-05", "Gas");
+        }
+        createPaidWith(ana, PaymentMethod.CASH, "January lunch", "2026-01-04", "Dining");
+        createPaidWith(ana, PaymentMethod.CASH, "February fuel", "2026-02-01", "Gas");
+        createPaidWith(registerAndLogin("bo@example.com"), PaymentMethod.DEBIT_CARD, "Bo", "2026-01-05", "Gas");
+
+        for (PaymentMethod method : PaymentMethod.values()) {
+            if (method != PaymentMethod.CASH) {
+                expectMerchants("?paymentMethod=" + method, "January " + method);
+            }
+        }
+        expectMerchants("?paymentMethod=CASH", "February fuel", "January CASH", "January lunch");
+        expectMerchants("?paymentMethod=CASH&month=2026-01", "January CASH", "January lunch");
+        expectMerchants("?paymentMethod=CASH&month=2026-01&categoryId=" + categoryId("Gas"), "January CASH");
+        expectMerchants("?paymentMethod=CASH&query=lunch", "January lunch");
+        mvc.perform(get("/api/transactions?paymentMethod=CASH").session(ana))
+                .andExpect(jsonPath("$.totalItems").value(3));
+
+        mvc.perform(get("/api/transactions?paymentMethod=CHEQUE").session(ana))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    private void createPaidWith(
+            MockHttpSession session, PaymentMethod method, String merchant, String date, String category)
+            throws Exception {
+        mvc.perform(post("/api/transactions").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(transaction(merchant, "5.00", date, category).replace("CREDIT_CARD", method.name())))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void usersCannotReachEachOthersTransactions() throws Exception {
         long id = create(ana, "Costco", "84.72", "2026-01-05", "Groceries");
         MockHttpSession bo = registerAndLogin("bo@example.com");
@@ -148,6 +154,8 @@ class ApiTest {
         expectMerchants("?month=2026-01", "Costco");
         expectMerchants("?query=COSTCO", "Costco Gas", "Costco");
         expectMerchants("?categoryId=" + categoryId("Gas"), "Costco Gas");
+        expectMerchants("?categoryId=%d&categoryId=%d".formatted(categoryId("Gas"), categoryId("Dining")),
+                "100% Juice", "Costco Gas");
         // A typed % is a literal character, not a wildcard.
         mvc.perform(get("/api/transactions").param("query", "%").session(ana))
                 .andExpect(jsonPath("$.items[*].merchant", contains("100% Juice")));
@@ -169,11 +177,11 @@ class ApiTest {
                 .andExpect(jsonPath("$.previousTotalToDate").value(30.10))
                 .andExpect(jsonPath("$.categories[*].category.name", contains("Groceries", "Dining")))
                 .andExpect(jsonPath("$.categories[0].total").value(25.25))
-                .andExpect(jsonPath("$.trend", hasSize(31)))
-                .andExpect(jsonPath("$.trend[2].current").value(37.55))
-                .andExpect(jsonPath("$.trend[9].current").value(37.55))
-                .andExpect(jsonPath("$.trend[10].current", nullValue()))
-                .andExpect(jsonPath("$.trend[30].previous").value(130.10))
+                .andExpect(jsonPath("$.monthlyTotals", hasSize(6)))
+                .andExpect(jsonPath("$.monthlyTotals[0].month").value("2025-09"))
+                .andExpect(jsonPath("$.monthlyTotals[3].total").value(0))
+                .andExpect(jsonPath("$.monthlyTotals[4].total").value(130.10))
+                .andExpect(jsonPath("$.monthlyTotals[5].total").value(37.55))
                 .andExpect(jsonPath("$.recent[0].merchant").value("Trader Joe's"));
 
         // Once February is over it is compared with all of January, including days 29 to 31.
@@ -193,47 +201,5 @@ class ApiTest {
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors." + field).exists());
-    }
-
-    private MockHttpSession registerAndLogin(String email) throws Exception {
-        mvc.perform(register(email, PASSWORD)).andExpect(status().isCreated());
-        MvcResult result = mvc.perform(login(email, PASSWORD)).andExpect(status().isNoContent()).andReturn();
-        return (MockHttpSession) result.getRequest().getSession(false);
-    }
-
-    private long create(MockHttpSession session, String merchant, String amount, String date, String category)
-            throws Exception {
-        MvcResult result = mvc.perform(post("/api/transactions").session(session).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(transaction(merchant, amount, date, category)))
-                .andExpect(status().isCreated())
-                .andReturn();
-        return JsonPath.<Number>read(result.getResponse().getContentAsString(), "$.id").longValue();
-    }
-
-    private String transaction(String merchant, String amount, String date, String category) {
-        return """
-                {"merchant":"%s","amount":%s,"date":"%s","categoryId":%d,"paymentMethod":"CREDIT_CARD","notes":""}
-                """.formatted(merchant, amount, date, categoryId(category));
-    }
-
-    private Long categoryId(String name) {
-        return jdbc.queryForObject("SELECT id FROM categories WHERE name = ?", Long.class, name);
-    }
-
-    private static MockHttpServletRequestBuilder register(
-            String email, String password) {
-        return post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password));
-    }
-
-    private static MockHttpServletRequestBuilder login(
-            String email, String password) {
-        return post("/api/auth/login").with(csrf()).param("email", email).param("password", password);
-    }
-
-    private static MockHttpServletRequestBuilder dashboard(
-            MockHttpSession session, String month, String today) {
-        return get("/api/dashboard").param("month", month).param("today", today).session(session);
     }
 }

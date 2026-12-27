@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title desc">
+  <title id="title">Scallop Shell</title>
+  <desc id="desc">A peach scallop shell with broad ridges and a lilac rim.</desc>
+
+  <defs><linearGradient id="backdrop" x2="0%" y2="100%"><stop stop-color="#4f547d"/><stop offset="1" stop-color="#2c2f4e"/></linearGradient><linearGradient id="shell" x2="0%" y2="100%"><stop stop-color="#ffe5c0"/><stop offset="1" stop-color="#e89fa9"/></linearGradient></defs>
+  <path fill="url(#backdrop)" d="M0 0h256v256H0z"/>
+  <circle cx="128" cy="128" r="109" fill="none" stroke="#ead8ff" stroke-opacity=".26" stroke-width="1.5"/>
+  
+  <ellipse cx="128" cy="189" rx="61" ry="10" fill="#2b2947"/>
+  <path d="M105 170l-15 10 19 12 16-8h7l16 8 19-12-15-10" fill="#d4879d" stroke="#674666" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M128 184c-19-3-45-22-59-36-11-12-13-23-4-31-4-16 7-28 18-29 5-13 17-16 26-13 11-12 28-12 39 0 11-4 24 2 28 13 13 0 22 13 17 28 8 8 7 20-4 31-15 15-40 34-61 37Z" fill="url(#shell)" stroke="#69486e" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M128 181Q89 155 66 118m61 63Q95 144 83 90m45 90q-12-43-19-103m20 103q15-53 18-103m-17 103q30-33 46-91m-44 92q39-25 60-63" fill="none" stroke="#ba758b" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M120 165q-25-41-29-65m39 62q8-34 10-68m-2 71q23-31 30-57" fill="none" stroke="#fff0da" stroke-opacity=".74" stroke-width="3" stroke-linecap="round"/>
+  <path d="M71 142q52 31 114-1" fill="none" stroke="#fff0da" stroke-opacity=".33" stroke-width="4.5" stroke-linecap="round"/>
+  
+</svg>

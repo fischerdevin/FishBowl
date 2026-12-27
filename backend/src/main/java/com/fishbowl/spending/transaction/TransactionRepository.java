@@ -24,11 +24,11 @@ public interface TransactionRepository
     Optional<Transaction> findByIdAndUserId(Long id, Long userId);
 
     @Override
-    @EntityGraph(attributePaths = "category")
+    @EntityGraph(attributePaths = {"category", "card"})
     Page<Transaction> findAll(Specification<Transaction> filter, Pageable pageable);
 
-    @EntityGraph(attributePaths = "category")
-    List<Transaction> findTop5ByUserIdAndDateBetweenOrderByDateDescIdDesc(Long userId, LocalDate from, LocalDate to);
+    @EntityGraph(attributePaths = {"category", "card"})
+    List<Transaction> findTop4ByUserIdAndDateBetweenOrderByDateDescIdDesc(Long userId, LocalDate from, LocalDate to);
 
     @Query("""
             select new com.fishbowl.spending.transaction.TransactionRepository$CategoryTotal(

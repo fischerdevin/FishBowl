@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title desc">
+  <title id="title">Treasure Chest</title>
+  <desc id="desc">An open wooden chest with brass fittings, pearls, and gold coins.</desc>
+
+  <defs><linearGradient id="backdrop" x2="0%" y2="100%"><stop stop-color="#65523d"/><stop offset="1" stop-color="#382b3e"/></linearGradient><linearGradient id="wood" x2="0%" y2="100%"><stop stop-color="#b97856"/><stop offset="1" stop-color="#95614f"/></linearGradient></defs>
+  <path fill="url(#backdrop)" d="M0 0h256v256H0z"/>
+  <circle cx="128" cy="128" r="109" fill="none" stroke="#ffe0a4" stroke-opacity=".26" stroke-width="1.5"/>
+  
+  <ellipse cx="128" cy="190" rx="72" ry="10" fill="#382635"/>
+  <path d="M65 133l11-40a14 14 0 0 1 15-10l77 9q11 1 14 10l10 39Z" fill="#664447" stroke="#412f3d" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M77 103q4-15 16-12l74 9q6 0 8 8l3 13-105-1Z" fill="#b07356"/>
+  <path d="M91 85l-13 47m81-39 14 43" fill="none" stroke="#e2ad68" stroke-width="7"/>
+  <path d="M63 134l14-9 105 3 11 13-15 21H83Z" fill="#442e39" stroke="#422d39" stroke-width="4" stroke-linejoin="round"/>
+  <g stroke="#9b613d" stroke-width="2.5" fill="#ffd06d">
+    <ellipse cx="94" cy="132" rx="14" ry="7" transform="rotate(-14 94 132)"/>
+    <ellipse cx="113" cy="135" rx="15" ry="7" transform="rotate(9 113 135)"/>
+    <ellipse cx="146" cy="133" rx="15" ry="6" transform="rotate(-17 146 133)"/>
+    <ellipse cx="168" cy="137" rx="13" ry="6"/>
+  </g>
+  <g fill="#fff0d3"><circle cx="139" cy="131" r="4.5"/><circle cx="132" cy="135" r="4.5"/><circle cx="125" cy="140" r="4.5"/></g>
+  <path d="M65 138l128 6-10 31a7 7 0 0 1-7 5H84a8 8 0 0 1-8-5Z" fill="url(#wood)" stroke="#442e3b" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M72 154l114 4m-107 9 102 2" stroke="#875247" stroke-width="3" fill="none"/>
+  <path d="M83 140l9 37m84-34-12 35" stroke="#e6ac63" stroke-width="7" fill="none"/>
+  <rect x="119" y="144" width="21" height="18" rx="4" fill="#ffca71" stroke="#784b49" stroke-width="3"/>
+  <path d="M129 150v5m64-39v14m-7-7h14m-62-52v14m-7-7h14" stroke="#ffedb0" stroke-width="3" stroke-linecap="round"/>
+  
+</svg>
