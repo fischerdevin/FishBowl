@@ -1,0 +1,167 @@
+--- a/backend/pom.xml
++++ b/backend/pom.xml
+@@ -18,6 +18,7 @@
+ 
+   <properties>
+     <java.version>21</java.version>
++    <anthropic.version>3.27.0</anthropic.version>
+   </properties>
+ 
+   <dependencies>
+@@ -53,6 +54,12 @@
+     </dependency>
+ 
+     <dependency>
++      <groupId>com.anthropic</groupId>
++      <artifactId>anthropic-java</artifactId>
++      <version>${anthropic.version}</version>
++    </dependency>
++
++    <dependency>
+       <groupId>org.springframework.boot</groupId>
+       <artifactId>spring-boot-starter-webmvc-test</artifactId>
+       <scope>test</scope>
+--- a/backend/src/main/java/com/fishbowl/spending/transaction/TransactionSource.java
++++ b/backend/src/main/java/com/fishbowl/spending/transaction/TransactionSource.java
+@@ -1,6 +1,6 @@
+ package com.fishbowl.spending.transaction;
+ 
+-/** How a transaction entered the system. RECEIPT is reserved for receipt uploads. */
++/** How a transaction entered the system. */
+ public enum TransactionSource {
+     MANUAL,
+     RECEIPT
+--- a/backend/src/main/java/com/fishbowl/spending/transaction/Transaction.java
++++ b/backend/src/main/java/com/fishbowl/spending/transaction/Transaction.java
+@@ -49,12 +49,22 @@
+ 
+     private String notes;
+ 
++    /** The receipt this was saved from, or null. The database clears it when the receipt is deleted. */
++    @Column(updatable = false)
++    private Long receiptId;
++
+     protected Transaction() {
+     }
+ 
+-    public Transaction(Long userId, TransactionSource source) {
++    public Transaction(Long userId) {
+         this.userId = userId;
+-        this.source = source;
++        this.source = TransactionSource.MANUAL;
++    }
++
++    public Transaction(Long userId, Long receiptId) {
++        this.userId = userId;
++        this.source = TransactionSource.RECEIPT;
++        this.receiptId = receiptId;
+     }
+ 
+     public void update(String merchant, BigDecimal amount, LocalDate date, Category category,
+--- a/backend/src/main/java/com/fishbowl/spending/transaction/TransactionService.java
++++ b/backend/src/main/java/com/fishbowl/spending/transaction/TransactionService.java
+@@ -50,7 +50,18 @@
+     }
+ 
+     public TransactionResponse create(Long userId, TransactionRequest request) {
+-        Transaction transaction = new Transaction(userId, TransactionSource.MANUAL);
++        return save(new Transaction(userId), request);
++    }
++
++    /** The caller checks that the receipt belongs to the user. */
++    public TransactionResponse createFromReceipt(Long userId, Long receiptId, TransactionRequest request) {
++        if (transactions.existsByReceiptId(receiptId)) {
++            throw new ResponseStatusException(HttpStatus.CONFLICT, "This receipt is already saved");
++        }
++        return save(new Transaction(userId, receiptId), request);
++    }
++
++    private TransactionResponse save(Transaction transaction, TransactionRequest request) {
+         apply(request, transaction);
+         return TransactionResponse.from(transactions.save(transaction));
+     }
+@@ -71,14 +82,20 @@
+                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
+     }
+ 
+-    private void apply(TransactionRequest request, Transaction transaction) {
++    /** Why a transaction can't have this date, or null if it can. */
++    public static String dateProblem(LocalDate date) {
+         // The latest calendar date anywhere is at most one day ahead of UTC.
+         LocalDate latestDate = LocalDate.now(Clock.systemUTC()).plusDays(1);
+-        if (request.date().isAfter(latestDate)) {
+-            throw new FieldException(HttpStatus.BAD_REQUEST, "date", "The date can't be in the future");
++        if (date.isAfter(latestDate)) {
++            return "The date can't be in the future";
+         }
+-        if (request.date().isBefore(EARLIEST_DATE)) {
+-            throw new FieldException(HttpStatus.BAD_REQUEST, "date", "Check the year");
++        return date.isBefore(EARLIEST_DATE) ? "Check the year" : null;
++    }
++
++    private void apply(TransactionRequest request, Transaction transaction) {
++        String dateProblem = dateProblem(request.date());
++        if (dateProblem != null) {
++            throw new FieldException(HttpStatus.BAD_REQUEST, "date", dateProblem);
+         }
+         Category category = categories.findById(request.categoryId())
+                 .orElseThrow(() -> new FieldException(HttpStatus.BAD_REQUEST, "categoryId", "Choose a category"));
+--- a/backend/src/main/java/com/fishbowl/spending/auth/SecurityConfig.java
++++ b/backend/src/main/java/com/fishbowl/spending/auth/SecurityConfig.java
+@@ -7,6 +7,7 @@
+ import org.springframework.http.HttpStatus;
+ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+ import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
++import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer.FrameOptionsConfig;
+ import org.springframework.security.core.userdetails.UserDetailsService;
+ import org.springframework.security.core.userdetails.UsernameNotFoundException;
+ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+@@ -26,6 +27,8 @@
+     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+         return http
+                 .csrf(CsrfConfigurer::spa)
++                // The review page shows PDF receipts in a frame.
++                .headers(headers -> headers.frameOptions(FrameOptionsConfig::sameOrigin))
+                 .authorizeHttpRequests(requests -> requests
+                         .requestMatchers("/api/auth/register", "/api/auth/login", "/error").permitAll()
+                         .anyRequest().authenticated())
+--- a/backend/src/main/resources/application.yml
++++ b/backend/src/main/resources/application.yml
+@@ -9,9 +9,16 @@
+     open-in-view: false
+     hibernate:
+       ddl-auto: validate
++  servlet:
++    multipart:
++      max-file-size: 10MB
++      max-request-size: 11MB
+ 
+ server:
+   port: ${PORT:8080}
++  tomcat:
++    # Read this much of a rejected upload, so the browser gets the error instead of a dropped connection.
++    max-swallow-size: 50MB
+   servlet:
+     session:
+       timeout: 7d
+@@ -21,3 +28,9 @@
+         same-site: lax
+         # Set COOKIE_SECURE=true wherever the app is served over HTTPS.
+         secure: ${COOKIE_SECURE:false}
++
++receipts:
++  claude:
++    # Sends each receipt to the Claude API and bills the account that the credentials belong to.
++    enabled: ${RECEIPTS_CLAUDE_ENABLED:false}
++    model: claude-opus-5-6
+--- a/backend/src/main/java/com/fishbowl/spending/transaction/TransactionRepository.java
++++ b/backend/src/main/java/com/fishbowl/spending/transaction/TransactionRepository.java
+@@ -22,6 +22,8 @@
+     }
+ 
+     Optional<Transaction> findByIdAndUserId(Long id, Long userId);
++
++    boolean existsByReceiptId(Long receiptId);
+ 
+     @Override
+     @EntityGraph(attributePaths = "category")
