@@ -2,10 +2,14 @@ node_modules/
 dist/
 target/
 .env
+.env.*
+!.env.example
 .idea/
 .vscode/
 .DS_Store
 *.log
+*.dump
+backups/
 *.tsbuildinfo
 # Login details for the local test account
 demo-account.md

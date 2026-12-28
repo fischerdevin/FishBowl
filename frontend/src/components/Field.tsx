@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react'
 
-interface ControlProps {
+export interface ControlProps {
   id: string
   className: string
   'aria-invalid': boolean

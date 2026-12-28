@@ -1,6 +1,9 @@
 spring:
   application:
     name: fishbowl-spending
+  # The project's .env file, which git ignores, can set any of the variables below.
+  config:
+    import: optional:file:../.env[.properties]
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/fishbowl}
     username: ${DB_USER:fishbowl}
@@ -9,9 +12,34 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  # The defaults reach the Mailpit inbox in docker-compose.yml.
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp:
+        # Set SMTP_STARTTLS=true for a real provider, so that nothing is sent unencrypted.
+        starttls.enable: ${SMTP_STARTTLS:false}
+        starttls.required: ${SMTP_STARTTLS:false}
+        connectiontimeout: 5000
+        timeout: 5000
+        writetimeout: 5000
+
+fishbowl:
+  # Where people open the web app. Links in emails and Google's redirect address start with it.
+  app-url: ${APP_URL:http://localhost:5173}
+  mail-from: ${MAIL_FROM:Fishbowl Spending <no-reply@fishbowl.test>}
+  # Leave these empty to run without Google sign-in.
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
 
 server:
   port: ${PORT:8080}
+  # Set FORWARD_HEADERS=native behind a proxy that sets X-Forwarded-For, so that rate limits see each person's address.
+  forward-headers-strategy: ${FORWARD_HEADERS:none}
   servlet:
     session:
       timeout: 7d

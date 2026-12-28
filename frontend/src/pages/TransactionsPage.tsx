@@ -3,13 +3,13 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useTransactionDialog } from '../components/Layout'
 import { LoadError } from '../components/LoadError'
-import { GroupedOptions } from '../components/GroupedOptions'
+import { Dropdown } from '../components/Dropdown'
 import { MonthSelect } from '../components/MonthSelect'
 import { PageHeader } from '../components/PageHeader'
 import { TransactionList } from '../components/TransactionList'
 import { api } from '../lib/api'
 import { cardValue, paymentFilterOptions, readPaidWith } from '../lib/cards'
-import { isMonth } from '../lib/dates'
+import { formatDayRange, isMonth } from '../lib/dates'
 import { isPaymentMethod } from '../lib/format'
 
 const SEVERAL = 'several'
@@ -20,6 +20,8 @@ export function TransactionsPage() {
   const { addTransaction, editTransaction } = useTransactionDialog()
   const requestedMonth = params.get('month')
   const month = isMonth(requestedMonth) ? requestedMonth : null
+  const cutoff = params.get('through')
+  const through = month && cutoff?.startsWith(month + '-') && /^\d{4}-\d{2}-\d{2}$/.test(cutoff) ? cutoff : null
   // The dashboard links here with several categories for its combined slice.
   const categoryIds = params.getAll('categoryId').filter((id) => /^\d+$/.test(id))
   const requestedMethod = params.get('paymentMethod')
@@ -33,11 +35,13 @@ export function TransactionsPage() {
 
   const filters = new URLSearchParams()
   if (month) filters.set('month', month)
+  if (through) filters.set('through', through)
   categoryIds.forEach((id) => filters.append('categoryId', id))
   if (cardId) filters.set('cardId', String(cardId))
   if (paymentMethod) filters.set('paymentMethod', paymentMethod)
   if (query) filters.set('query', query)
   const filtered = filters.size > 0
+  const exportUrl = `/api/transactions/export?${filters}`
   filters.set('page', String(page))
 
   const categories = useQuery({ queryKey: ['categories'], queryFn: api.categories, staleTime: Infinity })
@@ -77,35 +81,42 @@ export function TransactionsPage() {
     if (beyondEnd) setFilter('page', String(data.totalPages - 1))
   })
 
+  const paymentGroups = paymentFilterOptions(cards.data ?? [])
+  const generalOptions = [{ value: '', label: 'All payment types' }]
+  if (cardId > 0 && !cards.data) generalOptions.push({ value: cardValue(cardId), label: 'One card' })
+  if (paymentGroups[0] && !paymentGroups[0].label) paymentGroups[0].options.unshift(...generalOptions)
+  else paymentGroups.unshift({ options: generalOptions })
+
   return (
     <>
-      <PageHeader title="Transactions" description="Everything you've recorded, newest first." />
+      <PageHeader title="Transactions" description="Everything you've recorded, newest first.">
+        {!transactions.isPlaceholderData && data && data.totalItems > 0 && (
+          <a className="btn border border-line bg-surface hover:bg-page" href={exportUrl} download>
+            Export CSV
+          </a>
+        )}
+      </PageHeader>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <MonthSelect allowAll width="w-full sm:w-52" month={month ?? ''} onChange={(next) => setFilter('month', next)} />
-        <select
-          aria-label="Category"
-          className="field w-full sm:w-48"
+        <MonthSelect allowAll month={month ?? ''} onChange={(next) => setFilters({ month: next, through: null })} />
+        <Dropdown name="Category" width="w-full sm:w-48"
           value={categoryIds.length > 1 ? SEVERAL : (categoryIds[0] ?? '')}
-          onChange={(e) => setFilter('categoryId', e.target.value)}
-        >
-          <option value="">All categories</option>
-          {categoryIds.length > 1 && <option value={SEVERAL}>{categoryIds.length} categories</option>}
-          {categories.data?.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Payment type"
-          className="field w-full sm:w-52"
+          groups={[{ options: [
+            { value: '', label: 'All categories' },
+            ...(categoryIds.length > 1 ? [{ value: SEVERAL, label: `${categoryIds.length} categories` }] : []),
+            ...(categories.data ?? []).map(category => ({ value: String(category.id), label: category.name })),
+          ] }]}
+          onChange={value => { if (value !== SEVERAL) setFilter('categoryId', value) }}
+        />
+        <Dropdown name="Payment type" width="w-full sm:w-52"
           value={cardId ? cardValue(cardId) : (paymentMethod ?? '')}
-          onChange={(e) => filterByPayment(e.target.value)}
-        >
-          <option value="">All payment types</option>
-          {cardId > 0 && !cards.data && <option value={cardValue(cardId)}>One card</option>}
-          <GroupedOptions groups={paymentFilterOptions(cards.data ?? [])} />
-        </select>
+          groups={paymentGroups}
+          onChange={filterByPayment}
+        />
+        {through && (
+          <button type="button" className="btn btn-quiet" onClick={() => setFilter('through', null)}>
+            {formatDayRange(month + '-01', through)} · Show full month
+          </button>
+        )}
         <SearchBox value={query} onChange={(value) => setFilter('query', value)} />
       </div>
 

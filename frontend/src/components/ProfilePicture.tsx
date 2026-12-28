@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 import { api, type User } from '../lib/api'
+import { displayName } from '../lib/username'
 import { Avatar } from './Avatar'
 import { AvatarPicker } from './AvatarPicker'
 
@@ -32,8 +33,8 @@ export function ProfilePicture({ user }: { user: User }) {
         Profile picture
       </h2>
       <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center">
-        <Avatar email={user.email} avatar={user.avatar} className="size-20 text-2xl" />
-        <AvatarPicker labelledBy="picture-title" email={user.email} value={user.avatar} onChange={choose} size="size-12" />
+        <Avatar name={displayName(user)} avatar={user.avatar} className="size-20 text-2xl" />
+        <AvatarPicker labelledBy="picture-title" name={displayName(user)} value={user.avatar} onChange={choose} size="size-12" />
       </div>
       <p role="status" className="mt-3 min-h-5 text-sm font-semibold text-primary-hover">
         {save.isSuccess && 'Saved'}

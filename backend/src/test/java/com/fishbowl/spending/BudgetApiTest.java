@@ -21,6 +21,22 @@ import org.springframework.test.web.servlet.result.JsonPathResultMatchers;
 class BudgetApiTest extends ApiTestSupport {
 
     @Test
+    void separateEditorsCanSaveDifferentLimits() throws Exception {
+        setBudgets(ana, "2026-01", "500", "Groceries", "100");
+        setBudgets(ana, "2026-01", "600", "Groceries", "175");
+        mvc.perform(put("/api/budgets").param("month", "2026-01").session(ana).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"preserveOverall":true,"weeks":[{"week":1,"amount":75}],"categories":[]}
+                                """))
+                .andExpect(status().isOk());
+        budgets(ana, "2026-02")
+                .andExpect(jsonPath("$.overall.amount").value(600))
+                .andExpect(progress("Groceries", "amount").value(175))
+                .andExpect(jsonPath("$.weeks[0].progress.amount").value(75));
+    }
+
+    @Test
     void requiresLogin() throws Exception {
         mvc.perform(get("/api/budgets").param("month", "2026-01")).andExpect(status().isUnauthorized());
     }

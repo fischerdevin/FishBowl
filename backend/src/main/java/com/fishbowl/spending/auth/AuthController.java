@@ -3,15 +3,13 @@ package com.fishbowl.spending.auth;
 import com.fishbowl.spending.common.FieldException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -19,9 +17,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
-/** Registration, "who am I", and changes to the password and profile picture. Login and logout are handled by {@link SecurityConfig}. */
+/** Registration, "who am I", and changes to the password, username and profile picture. Login and logout are handled by {@link SecurityConfig}. */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -29,25 +26,35 @@ public class AuthController {
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final PasswordService passwords;
-    private final SessionRegistry sessions;
+    private final AccountSessions sessions;
+    private final EmailVerification verification;
+    private final AccountEmails emails;
+    private final AuthLimits limits;
+    private final Accounts accounts;
+    private final boolean googleAvailable;
 
     AuthController(UserRepository users, PasswordEncoder passwordEncoder, PasswordService passwords,
-            SessionRegistry sessions) {
+            AccountSessions sessions, EmailVerification verification, AccountEmails emails, AuthLimits limits,
+            Accounts accounts, ObjectProvider<ClientRegistrationRepository> google) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.passwords = passwords;
         this.sessions = sessions;
+        this.verification = verification;
+        this.emails = emails;
+        this.limits = limits;
+        this.accounts = accounts;
+        this.googleAvailable = google.getIfAvailable() != null;
     }
 
     public record RegisterRequest(
-            @NotBlank(message = "Enter your email address")
-            @Email(message = "Enter a valid email address")
-            @Size(max = 254, message = "Enter a valid email address")
-            String email,
-            @NewPassword
-            String password,
-            @AvatarKey
-            String avatar) {
+            @Username String username,
+            @EmailAddress String email,
+            @NewPassword String password,
+            @AvatarKey String avatar) {
+    }
+
+    public record UsernameRequest(@Username String username) {
     }
 
     public record AvatarRequest(@AvatarKey String avatar) {
@@ -60,34 +67,59 @@ public class AuthController {
             String newPassword) {
     }
 
-    public record UserResponse(Long id, String email, boolean passwordLocked, String avatar) {
+    public record ConfirmPasswordRequest(@NotBlank(message = "Enter your password") String password) {
+    }
 
-        private static UserResponse from(User user) {
-            return new UserResponse(user.getId(), user.getEmail(), user.isPasswordLocked(), user.getAvatar());
-        }
+    /** What the login page can offer besides a password. */
+    public record SignInOptions(boolean google) {
+    }
+
+    @GetMapping("/options")
+    public SignInOptions options() {
+        return new SignInOptions(googleAvailable);
     }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public UserResponse register(@Valid @RequestBody RegisterRequest request) {
-        String email = SecurityConfig.normalizeEmail(request.email());
+    public UserResponse register(@Valid @RequestBody RegisterRequest body, HttpServletRequest request) {
+        limits.beforeSignUp(request.getRemoteAddr());
+        String email = SecurityConfig.normalizeEmail(body.email());
         if (users.existsByEmail(email)) {
-            throw emailTaken();
+            throw EmailVerification.emailTaken();
         }
+        if (users.findByUsername(body.username()).isPresent()) {
+            throw usernameTaken();
+        }
+        User user;
         try {
-            return UserResponse.from(users.saveAndFlush(
-                    new User(email, passwordEncoder.encode(request.password()), request.avatar())));
+            user = users.saveAndFlush(new User(
+                    email, body.username(), passwordEncoder.encode(body.password()), body.avatar()));
         } catch (DataIntegrityViolationException e) {
-            // Two registrations for the same address raced past the check above.
-            throw emailTaken();
+            // Two registrations for the same address or username raced past the checks above.
+            throw users.existsByEmail(email) ? EmailVerification.emailTaken() : usernameTaken();
         }
+        emails.inBackground("verification", () ->
+                verification.issue(user.getId()).ifPresent(emails::sendVerification));
+        return accounts.get(user.getId());
     }
 
     @GetMapping("/me")
     public UserResponse me(@AuthenticationPrincipal CurrentUser user) {
-        // Read again, because the copy in the session is as old as the login.
-        return users.findById(user.id()).map(UserResponse::from)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        return accounts.get(user.id());
+    }
+
+    @PutMapping("/username")
+    public UserResponse changeUsername(
+            @AuthenticationPrincipal CurrentUser user, @Valid @RequestBody UsernameRequest request) {
+        if (users.findByUsername(request.username()).filter(owner -> !owner.getId().equals(user.id())).isPresent()) {
+            throw usernameTaken();
+        }
+        try {
+            users.setUsername(user.id(), request.username());
+        } catch (DataIntegrityViolationException e) {
+            throw usernameTaken();
+        }
+        return me(user);
     }
 
     @PutMapping("/avatar")
@@ -104,15 +136,29 @@ public class AuthController {
             @AuthenticationPrincipal CurrentUser user,
             @Valid @RequestBody ChangePasswordRequest change,
             HttpServletRequest request) {
+        limits.beforePassword(user.email(), request.getRemoteAddr());
         passwords.change(user.id(), change.currentPassword(), change.newPassword());
-        String thisSession = request.getSession().getId();
-        sessions.getAllSessions(user, false).stream()
-                .filter(session -> !session.getSessionId().equals(thisSession))
-                .forEach(SessionInformation::expireNow);
+        limits.passwordAccepted(user.email(), request.getRemoteAddr());
+        sessions.end(user.id(), request.getSession().getId());
         request.changeSessionId();
     }
 
-    private static FieldException emailTaken() {
-        return new FieldException(HttpStatus.CONFLICT, "email", "An account with this email already exists");
+    private static FieldException usernameTaken() {
+        return new FieldException(HttpStatus.CONFLICT, "username", "Someone already uses this username");
+    }
+
+    /** Proves again who is using this session, which some changes in Settings need. */
+    @PostMapping("/confirm-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirmPassword(
+            @AuthenticationPrincipal CurrentUser user,
+            @Valid @RequestBody ConfirmPasswordRequest body,
+            HttpServletRequest request) {
+        limits.beforePassword(user.email(), request.getRemoteAddr());
+        if (!passwords.matches(user.id(), body.password())) {
+            throw new FieldException(HttpStatus.BAD_REQUEST, "password", "That isn't your password");
+        }
+        limits.passwordAccepted(user.email(), request.getRemoteAddr());
+        AccountSessions.confirmed(request.getSession());
     }
 }

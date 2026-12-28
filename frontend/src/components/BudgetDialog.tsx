@@ -1,16 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, api, type Budgets, type BudgetsInput } from '../lib/api'
-import { splitAmount, weeklySplits } from '../lib/budget'
+import { budgetChanges, splitAmount, weekKey, weeklySplits } from '../lib/budget'
 import { formatDayRange, monthAndYear } from '../lib/dates'
 import { formatMoney, parseAmount } from '../lib/format'
 import { Field } from './Field'
 
 const OVERALL = 'overall'
-const weekKey = (week: number) => `week${week}`
 
 /** Edits the monthly total, the weekly limits and every category budget together. */
-export function BudgetDialog({ budgets, onClose }: { budgets: Budgets; onClose: () => void }) {
+export function BudgetDialog({ budgets: openingBudgets, onClose }: { budgets: Budgets; onClose: () => void }) {
+  // Compare edits with the values the user opened, even after a background refetch.
+  const [budgets] = useState(openingBudgets)
   const dialog = useRef<HTMLDialogElement>(null)
   const queryClient = useQueryClient()
   // Amounts as typed, by category id, plus the overall one and the weeks.
@@ -36,17 +37,17 @@ export function BudgetDialog({ budgets, onClose }: { budgets: Budgets; onClose: 
       ])
       onClose()
     },
-    onError: (error) => {
+    onError: (error, input) => {
       const fields = error instanceof ApiError ? error.fields : {}
       const found: Record<string, string> = {}
       if (fields.overall) found[OVERALL] = fields.overall
-      budgets.weeks.forEach(({ week }, i) => {
+      input.weeks.forEach(({ week }, i) => {
         const message = fields[`weeks[${i}].amount`]
         if (message) found[weekKey(week)] = message
       })
-      budgets.categories.forEach(({ category }, i) => {
+      input.categories.forEach(({ categoryId }, i) => {
         const message = fields[`categories[${i}].amount`]
-        if (message) found[category.id] = message
+        if (message) found[categoryId] = message
       })
       setErrors(found)
     },
@@ -85,11 +86,7 @@ export function BudgetDialog({ budgets, onClose }: { budgets: Budgets; onClose: 
       if (text && !amount) found[key] = 'Enter an amount, or leave it blank'
       return amount
     }
-    const input: BudgetsInput = {
-      overall: read(OVERALL),
-      weeks: budgets.weeks.map(({ week }) => ({ week, amount: read(weekKey(week)) })),
-      categories: budgets.categories.map(({ category }) => ({ categoryId: category.id, amount: read(category.id) })),
-    }
+    const input = budgetChanges(budgets, read)
     setErrors(found)
     if (Object.keys(found).length === 0) save.mutate(input)
   }

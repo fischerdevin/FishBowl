@@ -2,12 +2,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { passwordProblems } from '../lib/password'
+import { testUser } from '../lib/testUser'
 import { ChangePassword } from './ChangePassword'
 
-const render = (passwordLocked: boolean) =>
+const render = (passwordLocked: boolean, hasPassword = true) =>
   renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
-      <ChangePassword user={{ id: 1, email: 'ana@example.com', passwordLocked, avatar: null }} />
+      <ChangePassword user={testUser({ passwordLocked, hasPassword })} />
     </QueryClientProvider>,
   )
 
@@ -23,6 +24,12 @@ describe('ChangePassword', () => {
     const html = render(true)
     expect(html).toContain('The password for this test account can&#x27;t be changed.')
     expect(html).not.toContain('<form')
+  })
+
+  it('offers someone who only uses Google a link instead of asking for a password', () => {
+    const html = render(false, false)
+    expect(html).toContain('Email Me a Link')
+    expect(html).not.toContain('type="password"')
   })
 })
 

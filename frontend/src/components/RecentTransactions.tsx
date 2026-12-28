@@ -25,11 +25,9 @@ export function RecentTransactions({
     queryKey: ['transactions', filters.toString()],
     queryFn: () => api.transactions(filters),
     enabled: slice !== undefined,
-    // Until the first answer arrives, keep showing the rows that are there.
-    placeholderData: (previous) => previous ?? { items: data.recent, page: 0, totalPages: 1, totalItems: 0 },
   })
   const rows = slice ? filtered.data?.items.slice(0, MAX_ROWS) : data.recent
-  const loading = slice !== undefined && filtered.isPlaceholderData
+  const loading = slice !== undefined && filtered.isPending
 
   return (
     <>
@@ -50,11 +48,12 @@ export function RecentTransactions({
       {/* Reserves the unfiltered list's height, so the card doesn't jump as the selection changes. */}
       <div
         aria-busy={loading}
-        className={loading ? 'opacity-60' : ''}
         style={{ minHeight: `calc(${data.recent.length} * 4.125rem)` }}
       >
         {slice && filtered.isError ? (
           <LoadError what="these transactions" onRetry={() => filtered.refetch()} />
+        ) : loading ? (
+          <p role="status" className="text-muted">Loading transactions…</p>
         ) : (
           rows && <TransactionList transactions={rows} onSelect={editTransaction} />
         )}

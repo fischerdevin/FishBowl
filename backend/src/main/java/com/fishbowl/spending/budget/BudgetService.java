@@ -67,7 +67,9 @@ public class BudgetService {
             throw new FieldException(HttpStatus.BAD_REQUEST, "categories", "Unknown category");
         }
         Map<Target, BigDecimal> current = budgets.findInEffect(userId, month);
-        setIfChanged(userId, Target.OVERALL, month, request.overall(), current);
+        if (!Boolean.TRUE.equals(request.preserveOverall())) {
+            setIfChanged(userId, Target.OVERALL, month, request.overall(), current);
+        }
         for (WeekAmount week : request.weeks()) {
             setIfChanged(userId, Target.week(week.week()), month, week.amount(), current);
         }

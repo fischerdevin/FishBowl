@@ -17,20 +17,21 @@ describe('initials', () => {
   it.each([
     ['ana@example.com', 'A'],
     ['ana.maria-lopez@example.com', 'AM'],
+    ['Coral Reef', 'CR'],
     ['', ''],
   ])('of "%s"', (email, letters) => expect(initials(email)).toBe(letters))
 })
 
 describe('Avatar', () => {
   it('shows the picture', () =>
-    expect(renderToStaticMarkup(<Avatar email="ana@example.com" avatar="betta" />)).toContain('/avatars/betta.svg'))
+    expect(renderToStaticMarkup(<Avatar name="ana@example.com" avatar="betta" />)).toContain('/avatars/betta.svg'))
   it('shows initials without one', () =>
-    expect(renderToStaticMarkup(<Avatar email="ana@example.com" avatar={null} />)).toContain('>A<'))
+    expect(renderToStaticMarkup(<Avatar name="ana@example.com" avatar={null} />)).toContain('>A<'))
 })
 
 describe('AvatarPicker', () => {
   const checked = (value: string | null) =>
-    renderToStaticMarkup(<AvatarPicker labelledBy="x" email="" value={value} onChange={() => {}} />)
+    renderToStaticMarkup(<AvatarPicker labelledBy="x" name="" value={value} onChange={() => {}} />)
       .match(/<input[^>]*>/g)!
       .filter((input) => input.includes('checked=""'))
       .map((input) => /aria-label="([^"]*)"/.exec(input)![1])

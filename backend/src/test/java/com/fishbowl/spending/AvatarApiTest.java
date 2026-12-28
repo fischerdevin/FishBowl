@@ -77,6 +77,7 @@ class AvatarApiTest extends ApiTestSupport {
 
     private static MockHttpServletRequestBuilder signUp(String email, String avatar) {
         return post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"%s\",\"password\":\"%s\",\"avatar\":\"%s\"}".formatted(email, PASSWORD, avatar));
+                .content("{\"username\":\"%s\",\"email\":\"%s\",\"password\":\"%s\",\"avatar\":\"%s\"}"
+                        .formatted(email.replace('@', '_'), email, PASSWORD, avatar));
     }
 }

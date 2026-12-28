@@ -9,6 +9,8 @@ import { PageHeader } from '../components/PageHeader'
 import { RecentTransactions } from '../components/RecentTransactions'
 import { WeeklyBudget } from '../components/WeeklyBudget'
 import { api, type Dashboard } from '../lib/api'
+import { comparisonLabels, spendingDifference } from '../lib/insights'
+import { SpendingChange } from './SpendingChange'
 import { budgetUse } from '../lib/budget'
 import { addMonths, currentMonth, isMonth, monthName, shortMonthName, today } from '../lib/dates'
 import { formatMoney } from '../lib/format'
@@ -93,19 +95,67 @@ export function DashboardPage() {
             <section className="min-w-0 rounded-2xl border border-line bg-card-aqua p-5">
               <h2 className="flex items-center gap-2.5 text-section font-bold">
                 <Sparkles aria-hidden className="size-6 text-primary" />
-                AI Insights
+                Spending insights
               </h2>
-              <div className="mt-3 rounded-xl bg-surface p-4">
-                <p className="font-semibold">Coming soon</p>
-                <p className="text-sm text-muted">
-                  Changes in your spending, recurring charges and budget alerts will appear here.
-                </p>
-              </div>
+              <InsightsPreview month={data.month} day={day} />
             </section>
           </div>
         </div>
       )}
     </>
+  )
+}
+
+function InsightsPreview({ month, day }: { month: string; day: string }) {
+  const insights = useQuery({
+    queryKey: ['insights', month, day, 12],
+    queryFn: () => api.insights(month, day, 12),
+  })
+  const data = insights.data
+  const hasHistory = !!data?.recordedMonths
+  const labels = data && comparisonLabels(data, true, day)
+  const rows = data?.categories
+    .map(row => ({ ...row, change: spendingDifference(row.currentTotal, row.monthlyAverage) }))
+    .filter(row => hasHistory ? row.change !== 0 : row.currentTotal > 0)
+    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
+    .slice(0, 3)
+
+  return (
+    <div className="mt-3 rounded-xl bg-surface p-4">
+      {insights.isPending && <p role="status" className="text-muted">Loading insights…</p>}
+      {insights.isError && <LoadError what="your spending insights" onRetry={() => insights.refetch()} />}
+      {data && labels && !insights.isError && (
+        <>
+          <p className="font-bold">{hasHistory ? 'Biggest category changes' : 'Top spending categories'}</p>
+          <p className="mt-1 text-sm text-muted">
+            {labels.selected}{hasHistory && labels.baseline && ` vs. ${labels.baseline.toLowerCase()}`}
+            {labels.days && ` (${labels.days})`}
+          </p>
+          {rows?.length ? (
+            <ul className="my-2 divide-y divide-line">
+              {rows.map(row => (
+                <li key={row.categoryId} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 text-sm">
+                  <Link className="font-semibold text-primary-hover underline"
+                    to={`/transactions?${new URLSearchParams({ month, through: data.through, categoryId: String(row.categoryId) })}`}>
+                    {row.categoryName}
+                  </Link>
+                  {hasHistory
+                    ? <SpendingChange change={row.change} previous={row.monthlyAverage} />
+                    : <span>{formatMoney(row.currentTotal)}</span>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="my-3 text-sm text-muted">
+              {hasHistory ? 'No category changed from its average.' : 'No spending recorded for this period.'}
+            </p>
+          )}
+        </>
+      )}
+      <Link to={`/insights?month=${month}`} className="mt-2 inline-block font-semibold text-primary-hover underline">
+        View all spending insights
+      </Link>
+    </div>
   )
 }
 

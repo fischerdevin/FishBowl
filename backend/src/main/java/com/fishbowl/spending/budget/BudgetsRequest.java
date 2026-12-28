@@ -14,6 +14,7 @@ public record BudgetsRequest(
         @DecimalMin(value = "0.01", message = "Enter an amount above zero")
         @Digits(integer = 10, fraction = 2, message = "Enter an amount in dollars and cents")
         BigDecimal overall,
+        Boolean preserveOverall,
         @NotNull
         List<@NotNull @Valid WeekAmount> weeks,
         @NotNull

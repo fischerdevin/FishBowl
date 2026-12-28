@@ -1,4 +1,4 @@
-import { ChartPie, CreditCard, House, ReceiptText, Sparkles, type LucideIcon } from 'lucide-react'
+import { ChartPie, CreditCard, House, Repeat2, ReceiptText, Sparkles, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useOutletContext } from 'react-router'
 import type { Transaction, User } from '../lib/api'
@@ -32,6 +32,7 @@ export function Layout({ user }: { user: User }) {
         <nav className="flex gap-1 overflow-x-auto p-3 lg:flex-col lg:gap-1.5 lg:px-4">
           <NavItem to="/" icon={House} label="Dashboard" />
           <NavItem to="/transactions" icon={CreditCard} label="Transactions" />
+          <NavItem to="/recurring" icon={Repeat2} label="Recurring expenses" />
           <NavItem to="/receipts" icon={ReceiptText} label="Receipts" />
           <NavItem to="/budgets" icon={ChartPie} label="Budgets" />
           <NavItem to="/insights" icon={Sparkles} label="Insights" />

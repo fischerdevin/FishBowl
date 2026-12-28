@@ -18,6 +18,30 @@ public interface TransactionRepository
     record CategoryTotal(Long categoryId, String categoryName, BigDecimal total, long count) {
     }
 
+    record CategoryComparison(Long categoryId, String categoryName, BigDecimal currentTotal, BigDecimal previousTotal,
+            BigDecimal earlierTotal) {
+    }
+
+    /** Totals for every category, leaving out days after {@code lastDay} of any month. */
+    @Query("""
+            select new com.fishbowl.spending.transaction.TransactionRepository$CategoryComparison(
+                c.id, c.name,
+                sum(case when t.date >= :monthStart then t.amount else 0 end),
+                sum(case when t.date >= :previousStart and t.date < :monthStart then t.amount else 0 end),
+                sum(case when t.date < :monthStart then t.amount else 0 end))
+            from Category c left join Transaction t on t.category = c and t.userId = :userId
+                and t.date between :start and :through
+                and extract(day from t.date) <= :lastDay
+            group by c.id, c.name
+            order by c.name
+            """)
+    List<CategoryComparison> compareCategories(Long userId, LocalDate monthStart, LocalDate through,
+            LocalDate previousStart, LocalDate start, int lastDay);
+
+    /** The date of the user's earliest expense, or null. */
+    @Query("select min(t.date) from Transaction t where t.userId = :userId")
+    LocalDate firstDate(Long userId);
+
     record DayTotal(LocalDate date, BigDecimal total) {
     }
 

@@ -2,6 +2,7 @@ package com.fishbowl.spending;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -19,6 +20,24 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 
 class ApiTest extends ApiTestSupport {
+
+    @Test
+    void exportsAllMatchingRowsAcrossPages() throws Exception {
+        for (int i = 0; i < 26; i++) {
+            create(ana, "=Store, Seattle", "12.30", "2026-01-05", "Groceries");
+        }
+        create(ana, "Store", "5.00", "2026-02-05", "Groceries");
+        create(ana, "Store", "5.00", "2026-01-05", "Gas");
+        create(ana, "Market", "5.00", "2026-01-05", "Groceries");
+        create(registerAndLogin("bo@example.com"), "Store", "5.00", "2026-01-05", "Groceries");
+        String csv = mvc.perform(get("/api/transactions/export").session(ana)
+                        .param("month", "2026-01").param("categoryId", categoryId("Groceries").toString())
+                        .param("query", "store").param("paymentMethod", "CREDIT_CARD").param("page", "1"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String row = "2026-01-05,\"'=Store, Seattle\",12.30,\"Groceries\",CREDIT_CARD,,\r\n";
+        assertEquals("Date,Merchant,Amount,Category,Payment method,Card,Notes\r\n" + row.repeat(26), csv);
+    }
 
     @Test
     void requiresLogin() throws Exception {

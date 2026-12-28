@@ -24,7 +24,7 @@ export function PageHeader({
       <div className="flex flex-wrap gap-3">
         {children}
         {addExpense && (
-          <button type="button" className="btn btn-primary gap-2" onClick={addTransaction}>
+          <button type="button" className="btn gap-2 bg-[linear-gradient(180deg,#ffab2e,#fb890a_54%,#db6103)] text-[#09262a] hover:brightness-105" onClick={addTransaction}>
             <Plus aria-hidden className="size-5" />
             Add Expense
           </button>

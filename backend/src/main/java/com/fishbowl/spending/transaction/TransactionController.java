@@ -2,10 +2,13 @@ package com.fishbowl.spending.transaction;
 
 import com.fishbowl.spending.auth.CurrentUser;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,30 +38,45 @@ public class TransactionController {
     public TransactionPage list(
             @AuthenticationPrincipal CurrentUser user,
             @RequestParam(required = false) YearMonth month,
+            @RequestParam(required = false) LocalDate through,
             @RequestParam(required = false) List<Long> categoryId,
             @RequestParam(required = false) PaymentMethod paymentMethod,
             @RequestParam(required = false) Long cardId,
             @RequestParam(required = false) String query,
             @RequestParam(defaultValue = "0") int page) {
         Page<TransactionResponse> result =
-                transactions.search(user.id(), month, categoryId, paymentMethod, cardId, query, page);
+                transactions.search(user.id(), month, through, categoryId, paymentMethod, cardId, query, page);
         return new TransactionPage(
                 result.getContent(), result.getNumber(), result.getTotalPages(), result.getTotalElements());
+    }
+
+    @GetMapping(value = "/export", produces = "text/csv;charset=UTF-8")
+    public ResponseEntity<String> export(
+            @AuthenticationPrincipal CurrentUser user,
+            @RequestParam(required = false) YearMonth month,
+            @RequestParam(required = false) LocalDate through,
+            @RequestParam(required = false) List<Long> categoryId,
+            @RequestParam(required = false) PaymentMethod paymentMethod,
+            @RequestParam(required = false) Long cardId,
+            @RequestParam(required = false) String query) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=fishbowl-transactions.csv")
+                .body(transactions.exportCsv(user.id(), month, through, categoryId, paymentMethod, cardId, query));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TransactionResponse create(
-            @AuthenticationPrincipal CurrentUser user, @Valid @RequestBody TransactionRequest request) {
-        return transactions.create(user.id(), request);
+            @AuthenticationPrincipal CurrentUser user, @RequestParam(required = false) Frequency frequency, @Valid @RequestBody TransactionRequest request) {
+        return transactions.create(user.id(), request, frequency);
     }
 
     @PutMapping("/{id}")
     public TransactionResponse update(
             @AuthenticationPrincipal CurrentUser user,
             @PathVariable Long id,
-            @Valid @RequestBody TransactionRequest request) {
-        return transactions.update(user.id(), id, request);
+            @RequestParam(required = false) Frequency frequency, @Valid @RequestBody TransactionRequest request) {
+        return transactions.update(user.id(), id, request, frequency);
     }
 
     @DeleteMapping("/{id}")

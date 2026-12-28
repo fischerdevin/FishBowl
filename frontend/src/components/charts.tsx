@@ -6,6 +6,7 @@ import {
   LabelList,
   Pie,
   PieChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -36,10 +37,17 @@ export function CategoryDonut({
     <div className="@container">
       <div className="flex flex-col items-center gap-5 @min-[31rem]:flex-row">
         <div className="relative size-56 shrink-0">
-          <div className="absolute inset-0 grid place-content-center text-center">
+          <button
+            type="button"
+            disabled={selected === undefined}
+            onClick={() => { if (selected !== undefined) onSelect(selected) }}
+            aria-label={`Total spent ${formatMoney(total)}. Show all categories`}
+            title={selected === undefined ? undefined : 'Show all categories'}
+            className="absolute inset-0 z-10 m-auto grid size-[62%] place-content-center rounded-full text-center enabled:cursor-pointer enabled:hover:bg-card-aqua"
+          >
             <span className="text-section font-bold">{formatMoney(total)}</span>
             <span className="text-sm text-muted">Total Spent</span>
-          </div>
+          </button>
           {/* The list offers the same choices to keyboards and screen readers. */}
           <div aria-hidden className="size-full **:outline-none [&_.recharts-sector]:cursor-pointer">
             <ResponsiveContainer width="100%" height="100%">
@@ -57,12 +65,6 @@ export function CategoryDonut({
                   isAnimationActive={false}
                   rootTabIndex={-1}
                   onClick={(_, index) => onSelect(slices[index]!.key)}
-                />
-                <Tooltip
-                  content={({ active, payload }) => {
-                    const slice = payload?.[0]?.payload as Slice | undefined
-                    return active && slice ? <ChartTooltip value={slice.total} label={slice.name} /> : null
-                  }}
                 />
               </PieChart>
             </ResponsiveContainer>
@@ -103,7 +105,14 @@ export function CategoryDonut({
 
 const tick = { fill: 'var(--text-secondary)', fontSize: 13 }
 
-export function TrendChart({ monthlyTotals }: Pick<Dashboard, 'monthlyTotals'>) {
+/**
+ * @param average draws a dashed line at this amount
+ * @param monthLabel names a month in full, for the tooltip and screen readers
+ */
+export function TrendChart({ monthlyTotals, average, monthLabel = monthAndYear }: Pick<Dashboard, 'monthlyTotals'> & {
+  average?: { amount: number; label: string }
+  monthLabel?: (month: string) => string
+}) {
   const last = monthlyTotals.length - 1
   return (
     <>
@@ -125,11 +134,14 @@ export function TrendChart({ monthlyTotals }: Pick<Dashboard, 'monthlyTotals'>) 
               axisLine={{ stroke: 'var(--border)' }}
             />
             <YAxis tickFormatter={formatWholeMoney} tick={tick} tickLine={false} axisLine={false} width={64} />
+            {average && (
+              <ReferenceLine y={average.amount} stroke="var(--text-secondary)" strokeDasharray="5 4" />
+            )}
             <Tooltip
               cursor={{ stroke: 'var(--text-secondary)', strokeWidth: 1 }}
               content={({ active, payload }) => {
                 const point = payload?.[0]?.payload as Dashboard['monthlyTotals'][number] | undefined
-                return active && point ? <ChartTooltip value={point.total} label={monthAndYear(point.month)} /> : null
+                return active && point ? <ChartTooltip value={point.total} label={monthLabel(point.month)} /> : null
               }}
             />
             <Area
@@ -161,10 +173,16 @@ export function TrendChart({ monthlyTotals }: Pick<Dashboard, 'monthlyTotals'>) 
         <tbody>
           {monthlyTotals.map(({ month, total }) => (
             <tr key={month}>
-              <th scope="row">{monthAndYear(month)}</th>
+              <th scope="row">{monthLabel(month)}</th>
               <td>{formatMoney(total)}</td>
             </tr>
           ))}
+          {average && (
+            <tr>
+              <th scope="row">{average.label}</th>
+              <td>{formatMoney(average.amount)}</td>
+            </tr>
+          )}
         </tbody>
       </table>
     </>

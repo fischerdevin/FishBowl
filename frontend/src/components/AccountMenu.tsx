@@ -1,18 +1,19 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { ChevronDown, ChevronUp, LogOut, Settings } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { api, type User } from '../lib/api'
-import { endSession } from '../lib/session'
+import { displayName } from '../lib/username'
 import { Avatar } from './Avatar'
 
 /** The user's picture, which opens Settings and Log out. The compact one opens downward and leaves out the name. */
 export function AccountMenu({ user, compact = false }: { user: User; compact?: boolean }) {
+  const name = displayName(user)
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
-  const queryClient = useQueryClient()
-  const logout = useMutation({ mutationFn: api.logout, onSuccess: () => endSession(queryClient) })
+  // Loading the login page afresh forgets this user's data and the page they were on, so the next login starts on the dashboard.
+  const logout = useMutation({ mutationFn: api.logout, onSuccess: () => window.location.replace('/login') })
 
   useEffect(() => {
     if (!open) return
@@ -56,10 +57,10 @@ export function AccountMenu({ user, compact = false }: { user: User; compact?: b
           setOpen(!open)
         }}
       >
-        <Avatar email={user.email} avatar={user.avatar} className="size-10 ring-2 ring-white/40" />
+        <Avatar name={name} avatar={user.avatar} className="size-10 ring-2 ring-white/40" />
         {!compact && (
           <>
-            <span className="min-w-0 flex-1 truncate font-medium">{user.email.split('@')[0]}</span>
+            <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
             <Chevron aria-hidden className="size-5" />
           </>
         )}
@@ -70,6 +71,7 @@ export function AccountMenu({ user, compact = false }: { user: User; compact?: b
             compact ? 'top-full right-0 mt-2 w-56' : 'inset-x-0 bottom-full mb-2'
           }`}
         >
+          {compact && <p className="truncate px-3 pt-1.5 font-semibold">{name}</p>}
           <p className="truncate px-3 pt-1.5 pb-2 text-sm text-muted">{user.email}</p>
           <Link to="/settings" className={item} onClick={() => setOpen(false)}>
             <Settings aria-hidden className="size-5" />
